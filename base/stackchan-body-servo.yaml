@@ -1,0 +1,187 @@
+# based on https://github.com/m5stack/esphome-yaml/blob/main/common/stackchan-voice-assistant-base.yaml
+substitutions:
+  # Head servos: the mechanical description of each axis. `range` is the travel
+  # in degrees over the servo's full 0..1023 step range and `zero_position` the
+  # step that reads 0°, so one step is `range / 1024` degrees.
+  # The pitch numbers are measured on this unit: 0° at step 624 and 90° at step
+  # 900, i.e. 276 steps per 90° → 334° per 1024 steps. Firmware assumes
+  # the nominal 0.3125°/step (range 320) for both axes with 620 as the pitch
+  # zero, so a measurement landing within a few percent of that is expected; the
+  # yaw below still carries the old BSP formula and is worth measuring the same
+  # way (step at 0° and at ±90°) before trusting its reported angle.
+  # Override them in a local config if the assembly puts the head at a
+  # different zero, or use the "Servo Calibration" button: it records the pose
+  # the head is in as 0° on both axes and stores it in flash, so these
+  # substitutions are only the value a freshly flashed device starts from.
+  servo_x_range: "380"
+  servo_x_zero_position: "476"
+  servo_y_range: "334"
+  servo_y_zero_position: "624"
+  
+  # Normal moves release torque when the servo reports the move finished
+  # (release_after_move). This delay is the fallback used by the boot and
+  # stall release path before it disables the torque.
+  servo_release_delay: "1s"
+  
+  # How often each servo reports its position.
+  servo_feedback_interval: "100ms"
+
+globals:
+  # Servo zero in steps, written by the "Servo Calibration" button and applied
+  # to the servos on boot. A device that was never calibrated has no stored
+  # value and starts from the `servo_*_zero_position` substitutions.
+  - id: servo_x_zero_step
+    type: uint16_t
+    restore_value: yes
+    initial_value: ${servo_x_zero_position}
+  - id: servo_y_zero_step
+    type: uint16_t
+    restore_value: yes
+    initial_value: ${servo_y_zero_position}
+
+external_components:
+  - source: 
+      type: git
+      url: https://github.com/m5stack/esphome
+      ref: feat-ftservo
+    components: [ftservo, scs9009, stackchan_motion]
+    refresh: 1min
+
+uart:
+  id: servo_uart
+  tx_pin: GPIO6
+  rx_pin: GPIO7
+  baud_rate: 1000000
+
+scs9009:
+  id: scs9009_hub
+  uart_id: servo_uart
+  timeout: 100ms
+  min_interval: 5ms
+
+ftservo:
+  - platform: scs9009
+    id: x_servo
+    scs9009_id: scs9009_hub
+    address: 1
+    range: ${servo_x_range}
+    zero_position: ${servo_x_zero_position}
+    default_time: 600
+    release_after_move: true
+    update_interval: ${servo_feedback_interval}
+    # A stalled move never reaches the move-done path, so this axis releases
+    # itself here instead of pushing against the obstacle. `release_after_move`
+    # handles every normal end of a move, so nothing else touches the torque.
+    on_error:
+      - lambda: |-
+          if (code & esphome::ftservo::SERVO_ERROR_STALLED)
+            id(x_servo)->set_torque(false);
+  - platform: scs9009
+    id: y_servo
+    scs9009_id: scs9009_hub
+    address: 2
+    range: ${servo_y_range}
+    zero_position: ${servo_y_zero_position}
+    default_time: 600
+    release_after_move: true
+    update_interval: ${servo_feedback_interval}
+    on_error:
+      - lambda: |-
+          if (code & esphome::ftservo::SERVO_ERROR_STALLED)
+            id(y_servo)->set_torque(false);
+
+# The two servos as a pan/tilt head
+stackchan_motion:
+  id: head
+  yaw_servo: x_servo
+  pitch_servo: y_servo
+  min_yaw: -164
+  max_yaw: 164
+  min_pitch: 0
+  max_pitch: 90
+  home_yaw: 0
+  home_pitch: 0
+  nudge_step: 10
+  default_time: 600
+
+
+number:
+  # One slider pair for the head, owned by the motion layer
+  - platform: stackchan_motion
+    stackchan_motion_id: head
+    yaw:
+      name: "Head Yaw"
+      min_value: -164
+      max_value: 164
+      step: 1
+      mode: slider
+
+  - platform: stackchan_motion
+    stackchan_motion_id: head
+    pitch:
+      name: "Head Pitch"
+      min_value: 0
+      max_value: 90
+      step: 1
+      mode: slider
+
+button:
+  # Records the pose the head is in as 0° on both axes and stores it
+  - platform: template
+    id: servo_calibration
+    name: "Servo Calibration"
+    icon: "mdi:crosshairs-gps"
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          if (id(head)->is_moving()) {
+            ESP_LOGW("servo_cal", "Head is moving, calibration skipped");
+            return;
+          }
+          if (!id(x_servo)->has_feedback() || !id(y_servo)->has_feedback()) {
+            ESP_LOGW("servo_cal", "No position feedback yet, calibration skipped");
+            return;
+          }
+          const uint16_t x = id(x_servo)->feedback().position;
+          const uint16_t y = id(y_servo)->feedback().position;
+          id(x_servo)->set_zero_position(x);
+          id(y_servo)->set_zero_position(y);
+          id(servo_x_zero_step) = x;
+          id(servo_y_zero_step) = y;
+          ESP_LOGI("servo_cal", "Zero position recorded at x=%u, y=%u", static_cast<unsigned>(x),
+                   static_cast<unsigned>(y));
+      # The globals queue their save on their own 1 s poll; flush it here so the
+      # calibration survives a power cut instead of waiting for the 60 s syncer.
+      - delay: 1s
+      - lambda: global_preferences->sync();
+
+  # Directional nudges for fine movement: one press moves the axis by
+  # `nudge_step` from the pose the head is actually in, so presses add up and a
+  # head that was pushed by hand continues from where it is. Home returns to the
+  # configured pose.
+  - platform: stackchan_motion
+    stackchan_motion_id: head
+    home:
+      name: "Head Move Home"
+    left:
+      name: "Head Nudge Left"
+    right:
+      name: "Head Nudge Right"
+    up:
+      name: "Head Nudge Up"
+    down:
+      name: "Head Nudge Down"
+
+switch:
+  # Body power: IO1 is the servo VM enable
+  - platform: gpio
+    name: "Servo Power"
+    icon: mdi:electric-switch
+    entity_category: diagnostic
+    pin:
+      m5stack_ioe1_id: m5stack_ioe1_hub
+      number: 0
+      mode:
+        output: true
+        pullup: true
+    restore_mode: RESTORE_DEFAULT_ON

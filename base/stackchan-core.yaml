@@ -2,21 +2,44 @@
 esp32:
   variant: esp32s3
   flash_size: 16MB
+  cpu_frequency: 240MHz
+  flash_mode: qio
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
     sdkconfig_options:
-      # These SPIRAM configs are needed when using camera
-      CONFIG_SPIRAM_SUPPORT: y
-      CONFIG_SPIRAM_USE_CAPS_ALLOC: y
-      CONFIG_SPIRAM_USE_MALLOC: y
+      # 64 KB data cache, 64 byte cache lines and a 32 KB instruction cache
+      # reduce PSRAM access latency for mWW.
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
+
+      # Execute code and read-only data from PSRAM: frees internal SRAM and
+      # lets instructions run during flash operations. Speeds up mWW at the
+      # cost of PSRAM.
+      CONFIG_SPIRAM_RODATA: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+
+      # Keep Bluetooth and mbedTLS buffers out of internal SRAM as well.
+      CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST: "y"
+      CONFIG_BT_BLE_DYNAMIC_ENV_MEMORY: "y"
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
+      CONFIG_MBEDTLS_SSL_PROTO_TLS1_3: "y"
 
 external_components:
   - source: 
       type: git
-      url: http://github.com/m5stack/esphome-yaml
-      ref: main
-    components: [axp2101, aw9523b]
-    refresh: 1d
+      url: https://github.com/m5stack/esphome
+      ref: feat-axp
+    components: [axp_base, axp2101, regulator]
+    refresh: 1min
+  - source: 
+      type: git
+      url: https://github.com/m5stack/esphome
+      ref: feat-aw9523b
+    components: [aw9523b]
+    refresh: 1min
 
 psram:
   mode: quad
@@ -79,6 +102,35 @@ time:
 axp2101:
   id: axp2101_pmu
   i2c_id: bsp_bus
+  update_interval: 30s
+  event_poll_interval: 100ms
+
+# Power rails of the PMIC, as regulators. `always_on` implies `boot_on`, so each
+# rail is set to its voltage and switched on during setup(), before any DATA
+# component is probed, and nothing may switch it off afterwards.
+regulator:
+  - platform: axp2101
+    axp_id: axp2101_pmu
+    always_on: true
+    rails:
+      - id: rail_aldo1
+        rail: ALDO1
+        voltage: 1800mV
+      - id: rail_aldo2
+        rail: ALDO2
+        voltage: 3300mV
+      - id: rail_bldo1
+        rail: BLDO1
+        voltage: 2800mV
+      - id: rail_bldo2
+        rail: BLDO2
+        voltage: 1500mV
+      - id: rail_dcdc1
+        rail: DCDC1
+        voltage: 3300mV
+      - id: rail_dcdc3
+        rail: DCDC3
+        voltage: 3300mV
 
 aw9523b:
   id: aw9523b_hub
@@ -86,55 +138,62 @@ aw9523b:
   p0_drive_mode: PUSH_PULL
   interrupt_pin: GPIO21
 
+motion:
+  - platform: bmi270
+    id: imu
+    i2c_id: bsp_bus
+    address: 0x69
+    update_interval: 50ms
+    accelerometer_range: 4G
+    accelerometer_odr: 100HZ
+    gyroscope_range: 1000DPS
+    gyroscope_odr: 200HZ
+
 output:
+  # DLDO1: LCD backlight
   - platform: axp2101
-    type: range
-    channel: DLDO1
     id: lcd_backlight_output
+    rail: DLDO1
     min_voltage: 2600
     max_voltage: 3300
-  - platform: axp2101
-    channel: ALDO1
-    voltage: 1800
-  - platform: axp2101
-    channel: ALDO2
-    voltage: 3300
-  - platform: axp2101
-    channel: ALDO3
-    voltage: 3300
-  - platform: axp2101
-    channel: ALDO4
-    voltage: 3300
-  - platform: axp2101
-    channel: BLDO1
-    voltage: 2800
-  - platform: axp2101
-    channel: BLDO2
-    voltage: 1500
-  - platform: axp2101
-    channel: DCDC1
-    voltage: 3300
-  - platform: axp2101
-    channel: DCDC4
-    voltage: 1800
-  - platform: axp2101
-    channel: DCDC3
-    voltage: 3300
-  - platform: axp2101
-    channel: DCDC5
-    voltage: 3300
 
 sensor:
   - platform: axp2101
-    id: axp2101_sensor
-    battery_level:
-      name: "Battery Level"
     battery_voltage:
       name: "Battery Voltage"
-    axp_temperature:
+      entity_category: diagnostic
+    battery_level:
+      name: "Battery Level"
+      entity_category: diagnostic
+      filters:
+        - delta: 1.0
+    vbus_voltage:
+      name: "VBUS Voltage"
+    system_voltage:
+      name: "System Voltage"
+      entity_category: diagnostic
+    die_temperature:
       name: "AXP2101 Temperature"
-    battery_charging:
-      name: "Battery Charging"
+  - platform: ina226
+    i2c_id: bsp_bus
+    address: 0x41
+    shunt_resistance: 0.01 ohm
+    max_current: 3.2A
+    adc_time: 140us
+    adc_averaging: 128
+    update_interval: 60s
+    current:
+      name: "INA226 Current"
+      entity_category: diagnostic
+    power:
+      name: "INA226 Power"
+      entity_category: diagnostic
+    bus_voltage:
+      name: "INA226 Bus Voltage"
+      entity_category: diagnostic
+    shunt_voltage:
+      name: "INA226 Shunt Voltage"
+      entity_category: diagnostic
   - platform: ltr_als_ps
     address: 0x23
     i2c_id: bsp_bus
@@ -144,81 +203,60 @@ sensor:
     ps_counts: "Proximity Counts"
 
 binary_sensor:
-  - platform: gpio
-    name: "ES_INT P0_3"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 3
-    on_press:
-      then:
-        - logger.log: "ES7210 interrupt triggered"
-    internal: true
-  - platform: gpio
-    name: "TF_SW P0_4"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 4 
-    on_press:
-      then:
-        - logger.log: "TF_SW interrupt triggered"
-    internal: true
-  - platform: gpio
-    name: "TOUCH_INT P1_2"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 10
-    on_press:
-      then:
-        - logger.log: "TOUCH interrupt triggered"
-    internal: true
-  - platform: gpio
-    name: "AW_INT P1_3"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 11
-    on_press:
-      then:
-        - logger.log: "AW88298 interrupt triggered"
-    internal: true
+  # PMIC status bits
+  - platform: axp2101
+    battery_charging:
+      id: battery_charging
+      name: "Battery Charging"
+      entity_category: diagnostic
+    battery_discharging:
+      name: "Battery Discharging"
+      entity_category: diagnostic
+    vbus_good:
+      name: "VBUS Good"
+      entity_category: diagnostic
+    battery_present:
+      name: "Battery Present"
+      entity_category: diagnostic
 
 switch:
+  # PMIC settings.
+  - platform: axp2101
+    charging:
+      name: "AXP2101 Charging"
+      entity_category: diagnostic
+    gauge:
+      name: "AXP2101 Fuel Gauge"
+      restore_mode: ALWAYS_ON
+      entity_category: diagnostic
+    ts_external_input:
+      name: "AXP2101 TS External Input"
+      entity_category: diagnostic
+      restore_mode: ALWAYS_ON
+
   - platform: gpio
-    name: "BUS_OUT_EN"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 1
-    # BUS_OUT_EN = 1
-    restore_mode: RESTORE_DEFAULT_ON
-  - platform: gpio
-    name: "USB_OTG_EN"
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 5
-    # USB_OTG_EN = 0
-    restore_mode: RESTORE_DEFAULT_OFF
-  - platform: gpio
-    name: "BOOST_EN"
+    id: boost_en
+    internal: true
     pin:
       aw9523b_id: aw9523b_hub
       number: 15
-    # BOOST_EN = 1
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: ALWAYS_OFF
+
   - platform: gpio
-    id: aw_rst
-    name: "AW RST P0_2"
+    id: bus_out_en
+    internal: true
     pin:
       aw9523b_id: aw9523b_hub
-      number: 2
-    internal: true
-    restore_mode: RESTORE_DEFAULT_ON 
+      number: 1
+    restore_mode: ALWAYS_OFF
+
   - platform: gpio
-    id: cam_rst
-    name: "CAM RST P1_0"
+    id: usb_otg_en
+    internal: true
     pin:
       aw9523b_id: aw9523b_hub
-      number: 8
-    internal: true
-    restore_mode: RESTORE_DEFAULT_ON
+      number: 5
+    restore_mode: ALWAYS_OFF
 
 touchscreen:
   - platform: ft63x6
@@ -243,9 +281,68 @@ touchscreen:
           y_raw: !lambda 'return touch.y_raw;'
   
 button:
-  - platform: restart
-    name: "Node Restart"
+  - platform: template
+    name: "Sytem Power Off"
+    icon: "mdi:power"
     entity_category: diagnostic
-  - platform: shutdown
-    name: "Node Shutdown"
+    on_press:
+      - axp2101.shutdown: axp2101_pmu
+
+  - platform: template
+    name: "System Restart"
+    icon: "mdi:restart"
     entity_category: diagnostic
+    on_press:
+      - axp2101.restart: axp2101_pmu
+
+  - platform: template
+    name: "AXP2101 Fuel Gauge Reset"
+    icon: "mdi:battery-sync"
+    entity_category: diagnostic
+    on_press:
+      - axp2101.reset_gauge: axp2101_pmu
+
+event:
+  - platform: axp2101
+    name: "AXP2101 PMU Event"
+    entity_category: diagnostic
+    events:
+      - vbus_insert
+      - vbus_remove
+      - battery_insert
+      - battery_remove
+      - power_key_short_press
+      - power_key_long_press
+      - charge_started
+      - charge_done
+    on_event:
+      - logger.log:
+          format: "AXP2101 event: %s"
+          args: [event_type.c_str()]
+
+script:
+  # Powers the 5 V BUS
+  - id: bus_power_on
+    then:
+      - lambda: |-
+          // A converter under-voltage latches the AXP2101 off until the power
+          // key is pressed, and the BUS is a capacitive load, so the latch is
+          // cleared before the boost is switched onto it.
+          if (const auto *uvp = id(axp2101_pmu)->find_flag("dcdc_uvp_shutdown"); uvp != nullptr)
+            id(axp2101_pmu)->write_flag(*uvp, false);
+
+          // turn on the BOOST_EN
+          id(boost_en)->turn_on();
+          delay(50);
+
+          // Eight pulses of growing on-time bring the cold body rail up to a few
+          // volts.
+          for (int pulse = 0; pulse < 8; ++pulse) {
+            id(bus_out_en)->turn_on();
+            delayMicroseconds(pulse * 16);
+            id(bus_out_en)->turn_off();
+            delayMicroseconds(1000);
+          }
+          // turn on the BUS_OUT_EN
+          id(bus_out_en)->turn_on();
+          delay(100);
