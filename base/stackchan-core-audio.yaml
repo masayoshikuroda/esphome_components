@@ -4,7 +4,7 @@ external_components:
       url: https://github.com/m5stack/esphome
       ref: feat-awinic-amp
     components: [ aw88298 ]
-    refresh: 1d
+    refresh: 1min
 
 audio_adc:
   - platform: es7210
@@ -34,7 +34,7 @@ i2s_audio:
 
 microphone:
   - platform: i2s_audio
-    id: microphone_internal
+    id: microphone_raw
     i2s_din_pin: GPIO14
     adc_type: external
     sample_rate: 16000
@@ -44,21 +44,74 @@ microphone:
 speaker:
   - platform: i2s_audio
     i2s_audio_id: i2s_audio_bus
-    id: speaker_internal
+    id: speaker_raw
     dac_type: external
     i2s_dout_pin: GPIO13
     audio_dac: aw88298_dac
     sample_rate: 16000
     bits_per_sample: 16bit
+  - platform: mixer
+    id: speaker_mixer
+    output_speaker: speaker_raw
+    num_channels: 1
+    task_stack_in_psram: true
+    source_speakers:
+      - id: speaker_mixer_media
+        timeout: 10s
+        buffer_duration: 100ms
+      - id: speaker_mixer_announcement
+        timeout: 10s
+        buffer_duration: 100ms
+  - platform: resampler
+    id: speaker_media
+    output_speaker: speaker_mixer_media
+    task_stack_in_psram: true
+  - platform: resampler
+    id: speaker_announcement
+    output_speaker: speaker_mixer_announcement
+    task_stack_in_psram: true
+
+audio_file:
+
+media_source:
+  - platform: audio_file
+    id: audio_file_announcement_source
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    codecs: [FLAC, PCM]
 
 media_player:
-  - platform: speaker
-    name: " Internal Media Player"
-    id: media_player_internal
-    volume_min: 0.5
-    volume_max: 0.8
-    announcement_pipeline:
-      speaker: speaker_internal
+  - platform: speaker_source
+    id: media_player_raw
+    name: Media Player
+    media_pipeline:
+      speaker: speaker_media
+      sample_rate: 48000
+      num_channels: 2
       format: FLAC
-      sample_rate: 16000
+      sources:
+        - http_media_source
+        - sendspin_media_source
+    announcement_pipeline:
+      speaker: speaker_announcement
+      sample_rate: 48000
       num_channels: 1
+      format: FLAC
+      sources:
+        - audio_file_announcement_source
+        - http_announcement_source
+    volume_increment: 0.05
+    volume_min: 0.3
+    volume_max: 0.85
+  - platform: sendspin
+    id: media_player_sendspin
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: true

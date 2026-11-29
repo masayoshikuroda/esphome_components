@@ -25,7 +25,7 @@ i2s_audio:
 
 microphone:
   - platform: i2s_audio
-    id: microphone_internal
+    id: microphone_raw
     i2s_audio_id: i2s_audio_bus
     i2s_din_pin: GPIO7
     adc_type: external
@@ -37,7 +37,7 @@ microphone:
 
 speaker:
   - platform: i2s_audio
-    id: speaker_internal
+    id: speaker_raw
     i2s_audio_id: i2s_audio_bus
     i2s_dout_pin: GPIO5
     dac_type: external
@@ -48,18 +48,71 @@ speaker:
     channel: left
     buffer_duration: 1s
     timeout: 3s
+  - platform: mixer
+    id: speaker_mixer
+    output_speaker: speaker_raw
+    num_channels: 1
+    task_stack_in_psram: true
+    source_speakers:
+      - id: speaker_mixer_media
+        timeout: 10s
+        buffer_duration: 100ms
+      - id: speaker_mixer_announcement
+        timeout: 10s
+        buffer_duration: 100ms
+  - platform: resampler
+    id: speaker_media
+    output_speaker: speaker_mixer_media
+    task_stack_in_psram: true
+  - platform: resampler
+    id: speaker_announcement
+    output_speaker: speaker_mixer_announcement
+    task_stack_in_psram: true
+
+audio_file:
+
+media_source:
+  - platform: audio_file
+    id: audio_file_announcement_source
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    codecs: [FLAC, PCM]
 
 media_player:
-  - platform: speaker
-    name: "Echo Base Player"
-    id: echo_base_player
-    volume_min: 0.5
-    volume_max: 0.8
-    announcement_pipeline:
-      speaker: speaker_internal
+  - platform: speaker_source
+    id: media_player_raw
+    name: Media Player
+    media_pipeline:
+      speaker: speaker_media
+      sample_rate: 48000
+      num_channels: 2
       format: FLAC
+      sources:
+        - http_media_source
+        - sendspin_media_source
+    announcement_pipeline:
+      speaker: speaker_announcement
       sample_rate: 48000
       num_channels: 1
+      format: FLAC
+      sources:
+        - audio_file_announcement_source
+        - http_announcement_source
+    volume_increment: 0.05
+    volume_min: 0.3
+    volume_max: 0.85
+  - platform: sendspin
+    id: media_player_sendspin
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: true
 
 switch:
   # NS4150B
