@@ -82,5 +82,30 @@ mapping:
       silver: color_silver
       skyblue: color_skyblue
       violet: color_violet
+
+      Black: color_black
+      Navy: color_navy
+      Dark Green: color_darkgreen
+      Dark Cyan: color_darkcyan
+      Maroon: color_maroon
+      Purple: color_purple
+      Olive: color_olive
+      Light Gray: color_lightgray
+      Dark Gray: color_darkgray
+      Blue: color_blue
+      Green: color_green
+      Cyan: color_cyan
+      Red: color_red
+      Magenta: color_magenta
+      Yellow: color_yellow
+      White: color_white
+      Orange: color_orange
+      Green Yellow: color_greenyellow
+      Pink: color_pink
+      Brown: color_brown
+      Gold: color_gold
+      Silver: color_silver
+      Sky Blue: color_skyblue
+      Violet: color_violet
       
       
