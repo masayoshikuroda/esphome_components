@@ -1,9 +1,9 @@
 external_components:
   - source:
       type: git
-      url: http://github.com/m5stack/esphome-yaml
-      ref: main
-    components: [aw88298]
+      url: https://github.com/m5stack/esphome
+      ref: feat-awinic-amp
+    components: [ aw88298 ]
     refresh: 1d
 
 audio_adc:
@@ -19,7 +19,10 @@ audio_dac:
     id: aw88298_dac
     i2c_id: bsp_bus
     sample_rate: 16000
-
+    reset_pin:
+      aw9523b_id: aw9523b_hub
+      number: 2
+      
 i2s_audio:
   id: i2s_audio_bus
   i2s_lrclk_pin: GPIO33
