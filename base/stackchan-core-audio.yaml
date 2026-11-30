@@ -6,6 +6,25 @@ external_components:
     components: [ aw88298 ]
     refresh: 1min
 
+switch:
+  # AW88298 runtime settings, reported from the chip's current state.
+  - platform: aw88298
+    hdcc:
+      name: "AW88298 HDCC"
+      entity_category: diagnostic
+    agc:
+      name: "AW88298 AGC"
+      entity_category: diagnostic
+    agc_rms:
+      name: "AW88298 AGC RMS"
+      entity_category: diagnostic
+    input_attenuation:
+      name: "AW88298 Input Attenuation"
+      entity_category: diagnostic
+    receiver_mode:
+      name: "AW88298 Receiver Mode"
+      entity_category: diagnostic
+      
 audio_adc:
   - platform: es7210
     id: es7210_adc

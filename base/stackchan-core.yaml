@@ -57,35 +57,6 @@ i2c:
     frequency: 100kHz
     scan: true
 
-esp32_camera:
-  name: "Camera"
-  i2c_id: bsp_bus
-  setup_priority: -200
-  vsync_pin:
-    number: GPIO46
-    ignore_strapping_warning: true
-  href_pin: GPIO38
-  external_clock:
-    pin: GPIO2
-    frequency: 20MHz
-  pixel_clock_pin:
-    number: GPIO45
-    ignore_strapping_warning: true
-  data_pins: [GPIO39, GPIO40, GPIO41, GPIO42, GPIO15, GPIO16, GPIO48, GPIO47]
-  max_framerate: 15.0 fps
-  resolution: 320x240
-  frame_buffer_count: 1
-  frame_buffer_location: PSRAM
-  pixel_format: RGB565
-  jpeg_quality: 12
-  brightness: 1
-  contrast: 1
-  saturation: 0
-  aec_mode: manual
-  aec_value: 800
-  agc_mode: manual
-  agc_value: 30
-
 time:
   - platform: bm8563
     i2c_id: bsp_bus
@@ -115,16 +86,22 @@ regulator:
     rails:
       - id: rail_aldo1
         rail: ALDO1
-        voltage: 1800mV
+        voltage: 1800mV   # AW88298 DVDD
       - id: rail_aldo2
         rail: ALDO2
-        voltage: 3300mV
+        voltage: 3300mV   # ES7210 / AW88298 PVDD
+      - id: rail_aldo3
+        rail: ALDO3
+        voltage: 3300mV   # camera module + LTR-553
+      - id: rail_aldo4
+        rail: ALDO4
+        voltage: 3300mV   # TF card slot
       - id: rail_bldo1
         rail: BLDO1
-        voltage: 2800mV
+        voltage: 2800mV   # camera AVDD
       - id: rail_bldo2
         rail: BLDO2
-        voltage: 1500mV
+        voltage: 1500mV   # camera DVDD
       - id: rail_dcdc1
         rail: DCDC1
         voltage: 3300mV
@@ -138,24 +115,7 @@ aw9523b:
   p0_drive_mode: PUSH_PULL
   interrupt_pin: GPIO21
 
-motion:
-  - platform: bmi270
-    id: imu
-    i2c_id: bsp_bus
-    address: 0x69
-    update_interval: 50ms
-    accelerometer_range: 4G
-    accelerometer_odr: 100HZ
-    gyroscope_range: 1000DPS
-    gyroscope_odr: 200HZ
 
-output:
-  # DLDO1: LCD backlight
-  - platform: axp2101
-    id: lcd_backlight_output
-    rail: DLDO1
-    min_voltage: 2600
-    max_voltage: 3300
 
 sensor:
   - platform: axp2101
@@ -239,7 +199,7 @@ switch:
     internal: true
     pin:
       aw9523b_id: aw9523b_hub
-      number: 15
+      number: 15         # P1_7: SY7088 boost (BUS_5V)
     restore_mode: ALWAYS_OFF
 
   - platform: gpio
@@ -247,7 +207,7 @@ switch:
     internal: true
     pin:
       aw9523b_id: aw9523b_hub
-      number: 1
+      number: 1          # P0_1: BUS_5V -> BUS_OUT
     restore_mode: ALWAYS_OFF
 
   - platform: gpio
@@ -255,8 +215,27 @@ switch:
     internal: true
     pin:
       aw9523b_id: aw9523b_hub
-      number: 5
+      number: 5.         # P0_5: BUS_5V -> VUSB
     restore_mode: ALWAYS_OFF
+
+output:
+  # DLDO1: LCD backlight
+  - platform: axp2101
+    id: lcd_backlight_output
+    rail: DLDO1
+    min_voltage: 2600
+    max_voltage: 3300
+
+motion:
+  - platform: bmi270
+    id: imu
+    i2c_id: bsp_bus
+    address: 0x69
+    update_interval: 50ms
+    accelerometer_range: 4G
+    accelerometer_odr: 100HZ
+    gyroscope_range: 1000DPS
+    gyroscope_odr: 200HZ
 
 touchscreen:
   - platform: ft63x6

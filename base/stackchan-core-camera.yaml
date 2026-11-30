@@ -1,0 +1,39 @@
+
+esp32_camera:
+  name: "Camera"
+  i2c_id: bsp_bus
+  setup_priority: -200
+  vsync_pin:
+    number: GPIO46
+    ignore_strapping_warning: true
+  href_pin: GPIO38
+  external_clock:
+    pin: GPIO2
+    frequency: 20MHz
+  pixel_clock_pin:
+    number: GPIO45
+    ignore_strapping_warning: true
+  data_pins: [GPIO39, GPIO40, GPIO41, GPIO42, GPIO15, GPIO16, GPIO48, GPIO47]
+  max_framerate: 15.0 fps
+  resolution: 320x240
+  frame_buffer_count: 1
+  frame_buffer_location: PSRAM
+  pixel_format: RGB565
+  jpeg_quality: 12
+  brightness: 1
+  contrast: 1
+  saturation: 0
+  aec_mode: manual
+  aec_value: 800
+  agc_mode: manual
+  agc_value: 30
+
+switch:
+  # Camera module enable / reset (P1_0), active high.
+  - platform: gpio
+    name: "Camera Reset"
+    pin:
+      aw9523b_id: aw9523b_hub
+      number: 8
+    internal: true
+    restore_mode: RESTORE_DEFAULT_ON

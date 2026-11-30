@@ -1,0 +1,28 @@
+sensor:
+  - platform: motion
+    type: acceleration_x
+    name: "IMU Accel X"
+  - platform: motion
+    type: acceleration_y
+    name: "IMU Accel Y"
+  - platform: motion
+    type: acceleration_z
+    name: "IMU Accel Z"
+  - platform: motion
+    type: angular_rate_x
+    name: "IMU Gyro X"
+  - platform: motion
+    type: angular_rate_y
+    name: "IMU Gyro Y"
+  - platform: motion
+    type: angular_rate_z
+    name: "IMU Gyro Z"
+  - platform: motion
+    type: pitch
+    name: "IMU Pitch"
+  - platform: motion
+    type: roll
+    name: "IMU Roll"
+  - platform: motion
+    type: orientation
+    name: "IMU Orientation"
