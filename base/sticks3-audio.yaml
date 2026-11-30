@@ -9,16 +9,16 @@ audio_dac:
 
 i2s_audio:
   - id: i2s_audio_bus
-    i2s_lrclk_pin: 15
-    i2s_bclk_pin: 17
-    i2s_mclk_pin: 18
+    i2s_lrclk_pin: GPIO15
+    i2s_bclk_pin: GPIO17
+    i2s_mclk_pin: GPIO18
     full_duplex: false
 
 microphone:
   - platform: i2s_audio
     id: microphone_raw
     i2s_audio_id: i2s_audio_bus
-    i2s_din_pin: 16
+    i2s_din_pin: GPIO16
     adc_type: external
     pdm: false
     i2s_mode: primary
