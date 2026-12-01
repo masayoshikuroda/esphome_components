@@ -1,12 +1,9 @@
 external_components:
-  - source: 
+  - source:
       type: git
       url: https://github.com/n-IA-hane/esphome-audio-stack
-      path: /esphome
-      ref: main
-    components:
-      - esp_audio_stack
-      - esp_aec
+      ref: v2026.11.1-dev
+    components: [ esp_audio_stack, esp_aec ]
 
 esp_aec:
   id: aec
@@ -30,13 +27,12 @@ esp_audio_stack:
   reference_channel: right
   buffers_in_psram: true
   audio_task_stack_in_psram: true
+  aec_ref_ring_in_psram: true
   telemetry: false
 
   i2s_mclk_pin: GPIO18
   i2s_bclk_pin: GPIO17
-  i2s_lrclk_pin:
-    number: GPIO15
-    ignore_strapping_warning: true
+  i2s_lrclk_pin: GPIO15
   i2s_din_pin: GPIO16
   i2s_dout_pin: GPIO14
 
@@ -45,58 +41,98 @@ esp_audio_stack:
     input:
       type: es8311
       address: 0x18
-      # Keep ADC headroom for the speaker echo that leaks into the mic; the
-      # post-AEC mic_gain restores the level, so the delivered audio is unchanged.
+      # The speaker couples into the mic only ~8 dB below the digital reference,
+      # so at gain_db 24 the ADC peaked at 0 dBFS while music played (0.1 % of
+      # samples clipped) and the AEC lost ~14 dB. 12 dB frees that headroom; the
+      # post-AEC mic_gain puts the level back, so the delivered audio is unchanged.
       gain_db: 12
-      use_mclk: true
+      # The Voice Base does not route MCLK. ES8311 derives its internal clock
+      # from the I2S BCLK/SCK input instead.
+#      use_mclk: false
+      # Keeps the ES8311 digital DAC feedback that carries the AEC reference.
       no_dac_ref: false
     output:
       type: es8311
       address: 0x18
-      use_mclk: true
+      # The Voice Base does not route MCLK. ES8311 derives its internal clock
+      # from the I2S BCLK/SCK input instead.
+#      use_mclk: false
       no_dac_ref: false
-
-  on_amplifier_required:
-    then:
-      - switch.turn_on: speaker_enable
-
-  on_amplifier_idle:
-    then:
-      - switch.turn_off: speaker_enable
 
 microphone:
   - platform: esp_audio_stack
-    id: i2s_mic
+    id: microphone_raw
     esp_audio_stack_id: audio_stack
 
 speaker:
   - platform: esp_audio_stack
-    id: i2s_speaker
+    id: speaker_raw
     esp_audio_stack_id: audio_stack
     sample_rate: 48000
     bits_per_sample: 16
     timeout: 1s
-
   - platform: mixer
-    id: audio_mixer
-    output_speaker: i2s_speaker
-    bits_per_sample: 16
+    id: speaker_mixer
+    output_speaker: speaker_raw
     num_channels: 1
     task_stack_in_psram: true
     source_speakers:
-      - id: announcement_mixing_input
-        timeout: never
-      - id: media_mixing_input
-        timeout: never    
-
+      - id: speaker_mixer_media
+        timeout: 10s
+        buffer_duration: 100ms
+      - id: speaker_mixer_announcement
+        timeout: 10s
+        buffer_duration: 100ms
   - platform: resampler
-    id: announcement_resampling_speaker
-    output_speaker: announcement_mixing_input
-    bits_per_sample: 16
-    sample_rate: 48000
-
+    id: speaker_media
+    output_speaker: speaker_mixer_media
+    task_stack_in_psram: true
   - platform: resampler
-    id: media_resampling_speaker
-    output_speaker: media_mixing_input
-    bits_per_sample: 16
-    sample_rate: 48000
+    id: speaker_announcement
+    output_speaker: speaker_mixer_announcement
+    task_stack_in_psram: true
+
+audio_file:
+
+media_source:
+  - platform: audio_file
+    id: audio_file_announcement_source
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    codecs: [FLAC, PCM]
+
+media_player:
+  - platform: speaker_source
+    id: media_player_raw
+    name: Media Player
+    media_pipeline:
+      speaker: speaker_media
+      sample_rate: 48000
+      num_channels: 2
+      format: FLAC
+      sources:
+        - http_media_source
+        - sendspin_media_source
+    announcement_pipeline:
+      speaker: speaker_announcement
+      sample_rate: 48000
+      num_channels: 1
+      format: FLAC
+      sources:
+        - audio_file_announcement_source
+        - http_announcement_source
+    volume_increment: 0.05
+    volume_min: 0.3
+    volume_max: 0.85
+  - platform: sendspin
+    id: media_player_sendspin
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: true
