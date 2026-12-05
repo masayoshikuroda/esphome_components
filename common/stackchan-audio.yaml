@@ -3,15 +3,15 @@ microphone:
     id: microphone_stackchan
     microphone:
       microphone: microphone_raw
-#      bits_per_sample: 32
+      bits_per_sample: 16
     sample_rate: 16000
 
 speaker:
   - platform: resampler
     id: speaker_stackchan
     output_speaker: speaker_announcement
-#    sample_rate: 16000
-#    bits_per_sample: 32
+    sample_rate: 16000
+    bits_per_sample: 16
     task_stack_in_psram: true
 #    buffer_duration: 1000ms
 
