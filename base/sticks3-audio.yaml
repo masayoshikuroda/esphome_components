@@ -2,7 +2,7 @@ audio_dac:
   - platform: es8311
     id: es8311_dac
     i2c_id: i2c_internal
-    bits_per_sample: 32bit
+    bits_per_sample: 16bit
     sample_rate: 16000
     use_microphone: false
     use_mclk: true 
@@ -23,7 +23,7 @@ microphone:
     pdm: false
     i2s_mode: primary
     sample_rate: 16000
-    bits_per_sample: 32bit
+    bits_per_sample: 16bit
     channel: left
     mclk_multiple: 256
 
@@ -36,7 +36,7 @@ speaker:
     audio_dac: es8311_dac
     i2s_mode: primary
     sample_rate: 16000
-    bits_per_sample: 32bit
+    bits_per_sample: 16bit
     channel: left
     buffer_duration: 1s
     timeout: 3s
@@ -83,7 +83,7 @@ media_player:
     name: Media Player
     media_pipeline:
       speaker: speaker_media
-      sample_rate: 48000
+      sample_rate: 16000
       num_channels: 2
       format: FLAC
       sources:
@@ -91,7 +91,7 @@ media_player:
         - sendspin_media_source
     announcement_pipeline:
       speaker: speaker_announcement
-      sample_rate: 48000
+      sample_rate: 16000
       num_channels: 1
       format: FLAC
       sources:
