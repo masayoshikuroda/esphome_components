@@ -1,0 +1,302 @@
+# Based on https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-base-satellite.yaml
+substitutions:
+  wake_word_triggered_sound_file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/wake_word_triggered.flac
+  error_cloud_expired_file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/error_cloud_expired.mp3
+  timer_finished_sound_file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac
+
+i2c:
+  - id: i2c_external
+    sda: GPIO38
+    scl: GPIO39
+
+pi4ioe5v6408:
+  - id: pi4ioe5v6408_hub
+    i2c_id: i2c_external
+    address: 0x43
+
+external_components:
+  - source:
+      type: git
+      url: http://github.com/n-IA-hane/esphome-audio-stack
+      ref: v2026.11.0
+    components:
+      - esp_audio_stack
+      - esp_aec
+
+esp_aec:
+  id: aec
+  sample_rate: 16000
+  # SR modes have no non-linear residual suppression. Measured on voice_samples:
+  # sr_low_cost leaves the residual only ~3 dB under a normal voice while music
+  # plays, so wake-up is unreliable. fd_* adds NLP residual suppression.
+  mode: fd_low_cost
+  filter_length: 4
+
+esp_audio_stack:
+  id: audio_stack
+  sample_rate: 48000
+  output_sample_rate: 16000
+  bits_per_sample: 16
+  slot_bit_width: 16
+  # ES8311 feedback puts the mic on RX slot 0 and the DAC echo on slot 1, so the
+  # bus must be read as stereo. Playback stays mono (speaker_channels defaults 1).
+  num_channels: 2
+  processor_id: aec
+  use_stereo_aec_reference: true
+  reference_channel: right
+  buffers_in_psram: true
+  audio_task_stack_in_psram: true
+  aec_ref_ring_in_psram: true
+  telemetry: false
+
+  # i2s_mclk_pin is not set: the Voice Base does not route MCLK.
+  i2s_bclk_pin: GPIO8
+  i2s_lrclk_pin: GPIO6
+  i2s_din_pin: GPIO7
+  i2s_dout_pin: GPIO5
+
+  codec:
+    i2c_id: i2c_external
+    input:
+      type: es8311
+      address: 0x18
+      # The speaker couples into the mic only ~8 dB below the digital reference,
+      # so at gain_db 24 the ADC peaked at 0 dBFS while music played (0.1 % of
+      # samples clipped) and the AEC lost ~14 dB. 12 dB frees that headroom; the
+      # post-AEC mic_gain puts the level back, so the delivered audio is unchanged.
+      gain_db: 12
+      # The Voice Base does not route MCLK. ES8311 derives its internal clock
+      # from the I2S BCLK/SCK input instead.
+      use_mclk: false
+      # Keeps the ES8311 digital DAC feedback that carries the AEC reference.
+      no_dac_ref: false
+    output:
+      type: es8311
+      address: 0x18
+      # The Voice Base does not route MCLK. ES8311 derives its internal clock
+      # from the I2S BCLK/SCK input instead.
+      use_mclk: false
+      no_dac_ref: false
+
+  on_amplifier_required:
+    then:
+      - switch.turn_on: speaker_enable
+
+  on_amplifier_idle:
+    then:
+      - switch.turn_off: speaker_enable
+
+microphone:
+  - platform: esp_audio_stack
+    id: microphone_raw
+    esp_audio_stack_id: audio_stack
+
+speaker:
+  - platform: esp_audio_stack
+    id: speaker_raw
+    esp_audio_stack_id: audio_stack
+    sample_rate: 48000
+    bits_per_sample: 16
+    timeout: 1s
+
+  - platform: mixer
+    id: audio_mixer
+    output_speaker: speaker_raw
+    bits_per_sample: 16
+    num_channels: 1
+    task_stack_in_psram: true
+    source_speakers:
+      - id: announcement_mixing_input
+        timeout: never
+      - id: media_mixing_input
+        timeout: never
+
+  - platform: resampler
+    id: speaker_announcement
+    output_speaker: announcement_mixing_input
+    bits_per_sample: 16
+    sample_rate: 48000
+
+  - platform: resampler
+    id: media_resampling_speaker
+    output_speaker: media_mixing_input
+    bits_per_sample: 16
+    sample_rate: 48000
+
+audio_file:
+  - id: wake_word_sound
+    file: ${wake_word_triggered_sound_file}
+  - id: error_cloud_sound
+    file: ${error_cloud_expired_file}
+  - id: timer_finished_sound
+    file: ${timer_finished_sound_file}
+
+media_source:
+  - platform: audio_file
+    id: audio_file_announcement_source
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    codecs: [FLAC, PCM]            # Prefer FLAC for Sendspin
+
+media_player:
+  - platform: sendspin
+    id: sendspin_group_media_player
+  - platform: speaker_source
+    id: external_media_player
+    name: Media Player
+    announcement_pipeline:
+      speaker: speaker_announcement
+      format: FLAC
+      sample_rate: 48000
+      num_channels: 1
+      sources:
+        - audio_file_announcement_source
+        - http_announcement_source
+
+    media_pipeline:
+      format: FLAC
+      sample_rate: 48000
+      num_channels: 2
+      speaker: media_resampling_speaker
+      sources:
+        - http_media_source
+        - sendspin_media_source
+
+    volume_increment: 0.05
+    volume_min: 0.3
+    volume_max: 0.85
+
+    on_announcement:
+      - mixer_speaker.apply_ducking:
+          id: media_mixing_input
+          decibel_reduction: 20
+          duration: 0.0s
+    on_state:
+      if:
+        condition:
+          and:
+            - switch.is_off: timer_ringing
+            - not:
+                voice_assistant.is_running:
+            - not:
+                media_player.is_announcing: external_media_player
+        then:
+          - mixer_speaker.apply_ducking:
+              id: media_mixing_input
+              decibel_reduction: 0
+              duration: 1.0s
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: true
+
+switch:
+  # NS4150B speaker amplifier enable, driven through the base GPIO expander
+  - platform: gpio
+    id: speaker_enable
+    name: Speaker Enable
+    pin:
+      pi4ioe5v6408: pi4ioe5v6408_hub
+      number: 0
+      mode:
+        output: true
+    icon: "mdi:volume-high"
+    restore_mode: RESTORE_DEFAULT_ON
+
+  - platform: template
+    id: timer_ringing
+    optimistic: true
+    internal: true
+    restore_mode: ALWAYS_OFF
+    on_turn_off:
+      # Disable stop wake word
+      - micro_wake_word.disable_model: stop
+      - script.execute: disable_repeat
+      # Stop any current announcement (ie: stop the timer ring mid playback)
+      - if:
+          condition:
+            media_player.is_announcing:
+              id: external_media_player
+          then:
+            - media_player.stop:
+                announcement: true
+                id: external_media_player
+      # Set back ducking ratio to zero
+      - mixer_speaker.apply_ducking:
+          id: media_mixing_input
+          decibel_reduction: 0
+          duration: 1.0s
+    on_turn_on:
+      # Duck audio
+      - mixer_speaker.apply_ducking:
+          id: media_mixing_input
+          decibel_reduction: 20
+          duration: 0.0s
+      # Enable stop wake word
+      - micro_wake_word.enable_model: stop
+      # Ring timer
+      - script.execute: ring_timer
+      # If 15 minutes have passed and the timer is still ringing, stop it.
+      - delay: 15min
+      - switch.turn_off: timer_ringing
+
+script:
+  - id: ring_timer
+    then:
+      - script.execute: enable_repeat_one
+      - script.execute:
+          id: play_sound
+          priority: true
+          sound_file: "timer_finished_sound"
+
+  # Script executed when the timer is ringing, to repeat the timer finished sound.
+  - id: enable_repeat_one
+    then:
+      # Turn on the repeat mode and pause for 500 ms between playlist items/repeats
+      - media_player.repeat_one:
+          id: external_media_player
+          announcement: true
+      - speaker_source.set_playlist_delay:
+          id: external_media_player
+          pipeline: announcement
+          delay: 500ms
+
+  # Script execute when the timer is done ringing, to disable repeat mode.
+  - id: disable_repeat
+    then:
+      # Turn off the repeat mode and pause for 0 ms between playlist items/repeats
+      - media_player.repeat_off:
+          id: external_media_player
+          announcement: true
+      - speaker_source.set_playlist_delay:
+          id: external_media_player
+          pipeline: announcement
+          delay: 0ms
+         
+  # Script executed when we want to play sounds on the device.
+  - id: play_sound
+    parameters:
+      priority: bool
+      sound_file: string
+    then:
+      - if:
+          condition:
+            lambda: return priority;
+          then:
+            - media_player.stop:
+                id: external_media_player
+                announcement: true
+      - lambda: |-
+          if ( (id(external_media_player).state != media_player::MediaPlayerState::MEDIA_PLAYER_STATE_ANNOUNCING ) || priority) {
+            id(external_media_player)
+              ->make_call()
+              .set_media_url("audio-file://" + sound_file)
+              .set_announcement(true)
+              .perform();
+          }
