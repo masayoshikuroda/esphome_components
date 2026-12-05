@@ -1,9 +1,4 @@
 # Based on https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-base-satellite.yaml
-substitutions:
-  wake_word_triggered_sound_file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/wake_word_triggered.flac
-  error_cloud_expired_file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/error_cloud_expired.mp3
-  timer_finished_sound_file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac
-
 i2c:
   - id: i2c_external
     sda: GPIO38
@@ -77,6 +72,7 @@ esp_audio_stack:
       # from the I2S BCLK/SCK input instead.
       use_mclk: false
       no_dac_ref: false
+      pa_gain: 0
 
   on_amplifier_required:
     then:
@@ -124,12 +120,12 @@ speaker:
     sample_rate: 48000
 
 audio_file:
-  - id: wake_word_sound
-    file: ${wake_word_triggered_sound_file}
-  - id: error_cloud_sound
-    file: ${error_cloud_expired_file}
-  - id: timer_finished_sound
-    file: ${timer_finished_sound_file}
+#  - id: wake_word_sound
+#    file: ${wake_word_triggered_sound_file}
+#  - id: error_cloud_sound
+#    file: ${error_cloud_expired_file}
+#  - id: timer_finished_sound
+#    file: ${timer_finished_sound_file}
 
 media_source:
   - platform: audio_file
@@ -146,9 +142,9 @@ media_source:
 
 media_player:
   - platform: sendspin
-    id: sendspin_group_media_player
+    id: media_player_sendspin
   - platform: speaker_source
-    id: external_media_player
+    id: media_player_internal
     name: Media Player
     announcement_pipeline:
       speaker: speaker_announcement
@@ -177,20 +173,6 @@ media_player:
           id: media_mixing_input
           decibel_reduction: 20
           duration: 0.0s
-    on_state:
-      if:
-        condition:
-          and:
-            - switch.is_off: timer_ringing
-            - not:
-                voice_assistant.is_running:
-            - not:
-                media_player.is_announcing: external_media_player
-        then:
-          - mixer_speaker.apply_ducking:
-              id: media_mixing_input
-              decibel_reduction: 0
-              duration: 1.0s
 
 sendspin:
   id: sendspin_hub
@@ -209,94 +191,8 @@ switch:
     icon: "mdi:volume-high"
     restore_mode: RESTORE_DEFAULT_ON
 
-  - platform: template
-    id: timer_ringing
-    optimistic: true
-    internal: true
-    restore_mode: ALWAYS_OFF
-    on_turn_off:
-      # Disable stop wake word
-      - micro_wake_word.disable_model: stop
-      - script.execute: disable_repeat
-      # Stop any current announcement (ie: stop the timer ring mid playback)
-      - if:
-          condition:
-            media_player.is_announcing:
-              id: external_media_player
-          then:
-            - media_player.stop:
-                announcement: true
-                id: external_media_player
-      # Set back ducking ratio to zero
-      - mixer_speaker.apply_ducking:
-          id: media_mixing_input
-          decibel_reduction: 0
-          duration: 1.0s
-    on_turn_on:
-      # Duck audio
-      - mixer_speaker.apply_ducking:
-          id: media_mixing_input
-          decibel_reduction: 20
-          duration: 0.0s
-      # Enable stop wake word
-      - micro_wake_word.enable_model: stop
-      # Ring timer
-      - script.execute: ring_timer
-      # If 15 minutes have passed and the timer is still ringing, stop it.
-      - delay: 15min
-      - switch.turn_off: timer_ringing
-
-script:
-  - id: ring_timer
-    then:
-      - script.execute: enable_repeat_one
-      - script.execute:
-          id: play_sound
-          priority: true
-          sound_file: "timer_finished_sound"
-
-  # Script executed when the timer is ringing, to repeat the timer finished sound.
-  - id: enable_repeat_one
-    then:
-      # Turn on the repeat mode and pause for 500 ms between playlist items/repeats
-      - media_player.repeat_one:
-          id: external_media_player
-          announcement: true
-      - speaker_source.set_playlist_delay:
-          id: external_media_player
-          pipeline: announcement
-          delay: 500ms
-
-  # Script execute when the timer is done ringing, to disable repeat mode.
-  - id: disable_repeat
-    then:
-      # Turn off the repeat mode and pause for 0 ms between playlist items/repeats
-      - media_player.repeat_off:
-          id: external_media_player
-          announcement: true
-      - speaker_source.set_playlist_delay:
-          id: external_media_player
-          pipeline: announcement
-          delay: 0ms
-         
-  # Script executed when we want to play sounds on the device.
-  - id: play_sound
-    parameters:
-      priority: bool
-      sound_file: string
-    then:
-      - if:
-          condition:
-            lambda: return priority;
-          then:
-            - media_player.stop:
-                id: external_media_player
-                announcement: true
-      - lambda: |-
-          if ( (id(external_media_player).state != media_player::MediaPlayerState::MEDIA_PLAYER_STATE_ANNOUNCING ) || priority) {
-            id(external_media_player)
-              ->make_call()
-              .set_media_url("audio-file://" + sound_file)
-              .set_announcement(true)
-              .perform();
-          }
+number:
+  - platform: esp_audio_stack
+    master_volume:
+      name: "Speaker Volume"
+      speaker_id: speaker_raw
