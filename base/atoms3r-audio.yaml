@@ -14,7 +14,7 @@ audio_dac:
     id: es8311_dac
     i2c_id: i2c_external
     bits_per_sample: 16bit
-    sample_rate: 16000
+    sample_rate: 48000
     use_microphone: false
     use_mclk: false
 
@@ -27,31 +27,30 @@ i2s_audio:
 microphone:
   - platform: i2s_audio
     id: microphone_raw
-    i2s_audio_id: i2s_audio_bus
-    i2s_din_pin: GPIO7
     adc_type: external
-    pdm: false
-    i2s_mode: primary
+    channel: left
     sample_rate: 16000
     bits_per_sample: 16bit
-    channel: left
+    i2s_din_pin: GPIO7
+    pdm: false
+    i2s_mode: primary
 
 speaker:
   - platform: i2s_audio
     id: speaker_raw
-    i2s_audio_id: i2s_audio_bus
-    i2s_dout_pin: GPIO5
     dac_type: external
+    i2s_dout_pin: GPIO5
+    channel: left
+    sample_rate: 48000
     audio_dac: es8311_dac
     i2s_mode: primary
-    sample_rate: 16000
     bits_per_sample: 16bit
-    channel: mono
     buffer_duration: 1s
     timeout: 3s
   - platform: mixer
     id: speaker_mixer
     output_speaker: speaker_raw
+    bits_per_sample: 16
     num_channels: 1
     task_stack_in_psram: true
     source_speakers:
@@ -64,10 +63,14 @@ speaker:
   - platform: resampler
     id: speaker_media
     output_speaker: speaker_mixer_media
+    bits_per_sample: 16
+    sample_rate: 48000
     task_stack_in_psram: true
   - platform: resampler
     id: speaker_announcement
     output_speaker: speaker_mixer_announcement
+    bits_per_sample: 16
+    sample_rate: 48000
     task_stack_in_psram: true
 
 audio_file:
@@ -87,7 +90,7 @@ media_source:
 
 media_player:
   - platform: speaker_source
-    id: media_player_raw
+    id: media_player_internal
     name: Media Player
     media_pipeline:
       speaker: speaker_media

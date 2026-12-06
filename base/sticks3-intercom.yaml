@@ -136,3 +136,9 @@ media_player:
 sendspin:
   id: sendspin_hub
   task_stack_in_psram: true
+
+number:
+  - platform: esp_audio_stack
+    master_volume:
+      name: "Speaker Volume"
+      speaker_id: speaker_raw

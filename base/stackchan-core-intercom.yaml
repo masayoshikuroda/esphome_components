@@ -33,12 +33,35 @@ esp_afe:
   feed_task_priority: 6
   fetch_task_core: 0
 
+script:
+    # The AFE feed task runs one priority step above loopTask (6 vs 5) so a
+    # 64 ms AFE block is never preempted mid-deadline. Raise loopTask off the
+    # ESPHome default of 1 so afe_feed can never starve it into a task watchdog.
+    - id: init_afe
+      then:
+        - lambda: |-
+            const TaskHandle_t task = xTaskGetCurrentTaskHandle();
+            const char *name = pcTaskGetName(task);
+            if (name == nullptr || std::string(name) != "loopTask" || xPortGetCoreID() != 1) {
+              ESP_LOGE("afe_boot", "Unexpected boot task %s on core %d; priority unchanged",
+                       name == nullptr ? "<null>" : name, xPortGetCoreID());
+              return;
+            }
+            vTaskPrioritySet(task, 5);
+            const UBaseType_t priority = uxTaskPriorityGet(task);
+            if (priority != 5) {
+              ESP_LOGE("afe_boot", "Failed to set loopTask priority: %u", static_cast<unsigned>(priority));
+              return;
+            }
+            ESP_LOGI("afe_boot", "loopTask core=%d priority=%u", xPortGetCoreID(), static_cast<unsigned>(priority));
+
 esp_audio_stack:
   id: i2s_duplex
   sample_rate: 48000
   output_sample_rate: 16000
   bits_per_sample: 16
   slot_bit_width: 16
+  dma_desc_num: 2
   processor_id: afe
   # The CoreS3 wires its microphones to ES7210 MIC1/MIC2 and the AW88298 speaker
   # output back into MIC3 (AEC_P/AEC_N). esp_codec_dev serialises the four TDM
@@ -118,12 +141,10 @@ speaker:
       - id: speaker_mixer_announcement # VA TTS announcements (never ducked)
         timeout: 10s
         buffer_duration: 100ms
-
   - platform: resampler
     id: speaker_media              # Music/radio → 48kHz
     output_speaker: speaker_mixer_media
     task_stack_in_psram: true
-
   - platform: resampler
     id: speaker_announcement                # VA TTS → 48kHz
     output_speaker: speaker_mixer_announcement
@@ -145,11 +166,8 @@ media_source:
     codecs: [FLAC, PCM]
 
 media_player:
-  - platform: sendspin
-    id: sendspin_group_media_player
-
   - platform: speaker_source
-    id: media_player_raw
+    id: media_player_internal
     name: Media Player
     media_pipeline:
       speaker: speaker_media
@@ -170,29 +188,15 @@ media_player:
     volume_increment: 0.05
     volume_min: 0.3
     volume_max: 0.85
-
+  - platform: sendspin
+    id: media_player_sendspin
+    
 sendspin:
   id: sendspin_hub
   task_stack_in_psram: true
 
-script:
-    # The AFE feed task runs one priority step above loopTask (6 vs 5) so a
-    # 64 ms AFE block is never preempted mid-deadline. Raise loopTask off the
-    # ESPHome default of 1 so afe_feed can never starve it into a task watchdog.
-    - id: init_afe
-      then:
-        - lambda: |-
-            const TaskHandle_t task = xTaskGetCurrentTaskHandle();
-            const char *name = pcTaskGetName(task);
-            if (name == nullptr || std::string(name) != "loopTask" || xPortGetCoreID() != 1) {
-              ESP_LOGE("afe_boot", "Unexpected boot task %s on core %d; priority unchanged",
-                       name == nullptr ? "<null>" : name, xPortGetCoreID());
-              return;
-            }
-            vTaskPrioritySet(task, 5);
-            const UBaseType_t priority = uxTaskPriorityGet(task);
-            if (priority != 5) {
-              ESP_LOGE("afe_boot", "Failed to set loopTask priority: %u", static_cast<unsigned>(priority));
-              return;
-            }
-            ESP_LOGI("afe_boot", "loopTask core=%d priority=%u", xPortGetCoreID(), static_cast<unsigned>(priority));
+number:
+  - platform: esp_audio_stack
+    master_volume:
+      name: "Speaker Volume"
+      speaker_id: speaker_raw

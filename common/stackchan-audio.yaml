@@ -3,6 +3,7 @@ microphone:
     id: microphone_stackchan
     microphone:
       microphone: microphone_raw
+#      channels: 0
       bits_per_sample: 16
     sample_rate: 16000
 
@@ -13,7 +14,7 @@ speaker:
     sample_rate: 16000
     bits_per_sample: 16
     task_stack_in_psram: true
-#    buffer_duration: 1000ms
+    buffer_duration: 1000ms
 
 media_player:
   - platform: speaker
