@@ -1,0 +1,23 @@
+sensor:
+  - platform: template
+    id: roll
+    name: IMU Roll
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      float ax = id(acceleration_x).state;
+      float ay = id(acceleration_y).state;
+      float az = id(acceleration_z).state;
+      return (atan2(ay, sqrt(ax * ax + az * az)) * 180.0 / M_PI);
+  - platform: template
+    id: pitch
+    name: IMU Pitch
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      float ax = id(acceleration_x).state;
+      float ay = id(acceleration_y).state;
+      float az = id(acceleration_z).state;
+      return (atan2(-ax, sqrt(ay * ay + az * az)) * 180.0 / M_PI);
