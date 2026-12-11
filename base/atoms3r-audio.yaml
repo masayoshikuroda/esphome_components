@@ -121,6 +121,7 @@ sendspin:
 switch:
   # NS4150B
   - platform: gpio
+    id: switch_speaker_enabled
     name: Speaker Enable
     pin:
       pi4ioe5v6408: pi4ioe5v6408_hub
