@@ -69,4 +69,17 @@ touchscreen:
     on_release:
       - lambda: |-
           id(swipe_handled) = false;
+
+#
+# Copy this block to main yaml
+#
+#script:
+#  - id: on_screen_touch
+#    parameters:
+#      x: int
+#      y: int
+#      x_raw: int
+#      y_raw: int
+#    then:
+
   

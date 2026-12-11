@@ -162,3 +162,35 @@ switch:
           then:
             - speaker.stop: speaker_stackchan
       - voice_assistant.stop: 
+
+#
+# Copy this block to main yaml
+#
+#script:
+#  - id: on_wake_word_start
+#    then:
+#  - id: on_wake_word_stop
+#    then:
+#  - id: on_wake_word_detected
+#    then:
+#  - id: on_client_connected
+#    then:
+#  - id: on_client_disconnected
+#    then:
+#  - id: on_voice_assistant_start
+#    then:
+#  - id: on_voice_assistant_end
+#    then:
+#  - id: on_voice_assistant_listening
+#    then:
+#  - id: on_voice_assistant_transcripted
+#    then:
+#  - id: on_voice_assistant_intent_start
+#    then:
+#  - id: on_voice_assistant_speaking
+#    then:
+#  - id: on_voice_assistant_spoken
+#    then:
+#  - id: on_voice_assistant_error
+#    then:
+  

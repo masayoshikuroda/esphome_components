@@ -100,3 +100,20 @@ text_sensor:
           id: on_head_front_touched
           state: !lambda 'return x;'
 
+#
+# Copy this block to main yaml
+#
+#script:
+#  - id: head_touch_left
+#    parameters:
+#      state: string
+#    then:
+#  - id: head_touch_middle
+#    parameters:
+#      state: string
+#    then:
+#  - id: on_head_front_touched
+#    parameters:
+#      state: string
+#    then:
+
