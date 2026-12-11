@@ -1,0 +1,46 @@
+esp32:
+  board: m5stack-atoms3
+  flash_size: 8MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    advanced:
+      flash_chip: gd
+    sdkconfig_options:
+        CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: "y"
+        CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+        CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+        CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
+        # Moves instructions and read only data from flash into PSRAM on boot.
+        # Both enabled allows instructions to execute while a flash operation is in progress without needing to be placed in IRAM.
+        # Considerably speeds up mWW at the cost of using more PSRAM.
+        CONFIG_SPIRAM_RODATA: "y"
+        CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+
+        CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST: "y"
+        CONFIG_BT_BLE_DYNAMIC_ENV_MEMORY: "y"
+
+#        CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
+#        CONFIG_MBEDTLS_SSL_PROTO_TLS1_3: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+remote_transmitter:
+  pin: GPIO47
+  carrier_duty_percent: 50%
+
+button:
+  - platform: restart
+    name: "System Restart"
+    icon: "mdi:restart"
+    entity_category: diagnostic
+  - platform: safe_mode
+    name: "System Restart (Safe Mode)"
+    icon: "mdi:restart"
+    entity_category: diagnostic
+  - platform: shutdown
+    name: "System Shutdown"
+    icon: "mdi:power"
+    entity_category: diagnostic
