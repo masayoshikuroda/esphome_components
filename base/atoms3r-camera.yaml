@@ -1,0 +1,34 @@
+i2c:
+  - id: i2c_camera
+    sda: GPIO12
+    scl: GPIO9
+    frequency: 100kHz  
+    timeout: 10ms        
+    scan: true
+
+esp32_camera:
+  name: "OV3660 Camera"
+  external_clock:
+    pin: GPIO21
+    frequency: 20MHz
+  i2c_id: i2c_camera
+  data_pins: [GPIO3, GPIO42, GPIO46, GPIO48, GPIO4, GPIO17, GPIO11, GPIO13]
+  vsync_pin: GPIO10
+  href_pin: GPIO14
+  pixel_clock_pin: GPIO40
+  resolution: 640X480
+  jpeg_quality: 10
+  vertical_flip: True
+  horizontal_mirror: False
+  brightness: 2
+    
+esp32_camera_web_server:
+  - port: 8080
+    mode: stream
+  - port: 8081
+    mode: snapshot
+
+#spi:
+#  clk_pin: GPIO15
+#  mosi_pin: GPIO21
+  # miso_pin is not used
