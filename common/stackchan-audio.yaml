@@ -1,3 +1,10 @@
+external_components:
+  - source:
+      type: git
+      url: https://github.com/masayoshikuroda/esphome_components
+      ref: main
+    components: [ vu_meter ]
+
 microphone:
   - platform: resampler
     id: microphone_stackchan
@@ -28,41 +35,6 @@ media_player:
       sample_rate: 16000
       num_channels: 1
 
-switch:
-  - platform: template
-    id: switch_microphone_mute
-    name: Microphone Mute
-    icon: "mdi:microphone-off"
-    optimistic: true
-    lambda: |-
-      return id(microphone_stackchan).get_mute_state();
-    turn_on_action:
-      - microphone.mute: microphone_stackchan
-      - logger.log: "Microphone muted."
-    turn_off_action:
-      - microphone.unmute: microphone_stackchan
-      - logger.log: "Microphone unmuted."
-  - platform: template
-    id: switch_microphone_capture
-    name: Microphone Capture
-    icon: "mdi:microphone-off"
-    optimistic: true
-    lambda: |-
-      return id(microphone_stackchan).is_running();
-    turn_on_action:
-      - microphone.capture: microphone_stackchan
-      - logger.log: "Microphone capture started."
-    turn_off_action:
-      - microphone.stop_capture: microphone_stackchan
-      - logger.log: "Microphone capture stopped."
-
-external_components:
-  - source:
-      type: git
-      url: https://github.com/masayoshikuroda/esphome_components
-      ref: main
-    components: [ vu_meter ]
-
 sensor:
   - platform: sound_level
     id: sensor_sound_level
@@ -85,31 +57,43 @@ sensor:
     name: "Speaker VU Meter"
     update_interval_ms: 33
 
-script:
-  - id: update_mouth_open_ratio_with_mic_volume
-    parameters:
-      max_level: float
-      min_level: float
-    then:
-    - lambda: |-
-        float level = id(sensor_sound_level_rms).state;
-        level = std::min(max_level, level);
-        level = std::max(min_level, level);
-        int ratio = (int)((level - min_level) / (max_level - min_level) * 100.0f);
-        auto call = id(mouth_open_ratio).make_call();
-        call.set_value(ratio);
-        call.perform();
-  - id: update_mouth_open_ratio_with_speaker_volume
-    parameters:
-      max_level: float
-      min_level: float
-    then:
-    - lambda: |-
-        float level = id(speaker_vu_meter).state;
-        level = std::min(max_level, level);
-        level = std::max(min_level, level);
-        int ratio = (int)((level - min_level) / (max_level - min_level) * 100.0f);
-        auto call = id(mouth_open_ratio).make_call();
-        call.set_value(ratio);
-        call.perform();
-    
+switch:
+  - platform: template
+    id: switch_microphone_capture
+    name: Microphone Capture
+    icon: "mdi:microphone-off"
+    optimistic: true
+    lambda: |-
+      return id(microphone_raw).is_running();
+    turn_on_action:
+      - microphone.capture: microphone_raw
+      - logger.log: "Microphone capture started."
+    turn_off_action:
+      - microphone.stop_capture: microphone_raw
+      - logger.log: "Microphone capture stopped."
+  - platform: template
+    id: switch_microphone_mute
+    name: Microphone Mute
+    icon: "mdi:microphone-off"
+    optimistic: true
+    lambda: |-
+      return id(microphone_raw).get_mute_state();
+    turn_on_action:
+      - microphone.mute: microphone_raw
+      - logger.log: "Microphone muted."
+    turn_off_action:
+      - microphone.unmute: microphone_raw
+      - logger.log: "Microphone unmuted."
+  - platform: template
+    id: switch_speaker_mute
+    name: Speaker Mute
+    icon: "mdi:speaker-off"
+    optimistic: true
+    lambda: |-
+      return id(speaker_raw).get_mute_state();
+    turn_on_action:
+      - speaker.mute_on: speaker_raw
+      - logger.log: "Speaker muted."
+    turn_off_action:
+      - speaker.mute_off: speaker_raw
+      - logger.log: "Speaker unmuted."
