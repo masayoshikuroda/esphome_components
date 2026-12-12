@@ -30,17 +30,3 @@ psram:
 remote_transmitter:
   pin: GPIO47
   carrier_duty_percent: 50%
-
-button:
-  - platform: restart
-    name: "System Restart"
-    icon: "mdi:restart"
-    entity_category: diagnostic
-  - platform: safe_mode
-    name: "System Restart (Safe Mode)"
-    icon: "mdi:restart"
-    entity_category: diagnostic
-  - platform: shutdown
-    name: "System Shutdown"
-    icon: "mdi:power"
-    entity_category: diagnostic
