@@ -237,20 +237,6 @@ motion:
 
 button:
   - platform: template
-    name: "Sytem Power Off"
-    icon: "mdi:power"
-    entity_category: diagnostic
-    on_press:
-      - axp2101.shutdown: axp2101_pmu
-
-  - platform: template
-    name: "System Restart"
-    icon: "mdi:restart"
-    entity_category: diagnostic
-    on_press:
-      - axp2101.restart: axp2101_pmu
-
-  - platform: template
     name: "AXP2101 Fuel Gauge Reset"
     icon: "mdi:battery-sync"
     entity_category: diagnostic
