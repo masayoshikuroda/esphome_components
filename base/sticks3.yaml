@@ -32,14 +32,10 @@ remote_transmitter:
   pin: 46
   carrier_duty_percent: 50%
 
-spi:
-  clk_pin: 40
-  mosi_pin: 39
-
 i2c:
   - id: i2c_internal
-    sda: 47
-    scl: 48
+    sda: GPIO47
+    scl: GPIO48
     scan: True
     frequency: 100kHz
 
