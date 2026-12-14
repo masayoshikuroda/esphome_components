@@ -1,3 +1,7 @@
+esphome:
+  includes:
+    - esphome_components/common/stackchan-mouse.h
+
 script:
   - id: update_mouth_open_ratio_with_mic_volume
     parameters:
@@ -5,10 +9,7 @@ script:
       min_level: float
     then:
     - lambda: |-
-        float level = id(sensor_sound_level_rms).state;
-        level = std::min(max_level, level);
-        level = std::max(min_level, level);
-        int ratio = (int)((level - min_level) / (max_level - min_level) * 100.0f);
+        const int ratio = calc_mouse_open_ratio(id(sensor_sound_level_rms), max_level, min_level);
         auto call = id(mouth_open_ratio).make_call();
         call.set_value(ratio);
         call.perform();
@@ -18,10 +19,7 @@ script:
       min_level: float
     then:
     - lambda: |-
-        float level = id(speaker_vu_meter).state;
-        level = std::min(max_level, level);
-        level = std::max(min_level, level);
-        int ratio = (int)((level - min_level) / (max_level - min_level) * 100.0f);
+        const int ratio = calc_mouse_open_ratio(id(speaker_vu_meter), max_level, min_level);
         auto call = id(mouth_open_ratio).make_call();
         call.set_value(ratio);
         call.perform();
