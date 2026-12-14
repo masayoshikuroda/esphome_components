@@ -29,7 +29,7 @@ sensor:
       name: "MPU6886 Temperature"
   - platform: template
     id: roll
-    name: IMU Roll
+    name: MPU6886 Roll
     accuracy_decimals: 2
     unit_of_measurement: "°"
     update_interval: 100ms
@@ -37,7 +37,7 @@ sensor:
       return calc_roll(id(acceleration_x), id(acceleration_y), id(acceleration_z));
   - platform: template
     id: pitch
-    name: IMU Pitch
+    name: MPU6886 Pitch
     accuracy_decimals: 2
     unit_of_measurement: "°"
     update_interval: 100ms

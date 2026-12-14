@@ -1,3 +1,7 @@
+esphome:
+  includes:
+    - imu.h
+    
 external_components:
   - source: 
       type: git
@@ -39,3 +43,19 @@ sensor:
     field_strength_z:
       name: "BMM150 Mag z"
       id: mag_z
+  - platform: template
+    id: roll
+    name: BMI270 Roll
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      return calc_roll(id(acceleration_x), id(acceleration_y), id(acceleration_z));
+  - platform: template
+    id: pitch
+    name: BMI270 Pitch
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      return calc_pitch(id(acceleration_x), id(acceleration_y), id(acceleration_z));
