@@ -1,3 +1,7 @@
+esphome:
+  includes:
+    - imu.h
+
 sensor:
   - platform: mpu6886
     i2c_id: i2c_internal
@@ -23,4 +27,20 @@ sensor:
       name: "MPU6886 Gyro z"
     temperature:
       name: "MPU6886 Temperature"
+  - platform: template
+    id: roll
+    name: IMU Roll
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      return calc_roll(id(acceleration_x), id(acceleration_y), id(acceleration_z));
+  - platform: template
+    id: pitch
+    name: IMU Pitch
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      return calc_pitch(id(acceleration_x), id(acceleration_y), id(acceleration_z));
 
