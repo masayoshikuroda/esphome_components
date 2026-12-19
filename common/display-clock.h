@@ -104,7 +104,6 @@ inline void draw_hand(esphome::display::Display &it,
   }
 }
 
-
 inline void draw_analog_clock(esphome::display::Display &it, esphome::ESPTime now, esphome::display::BaseFont *font) {
   const int cx = it.get_width() / 2;
   const int cy = it.get_height() / 2;
