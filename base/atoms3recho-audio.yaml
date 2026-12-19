@@ -1,0 +1,119 @@
+audio_dac:
+  - platform: es8311
+    id: es8311_dac
+    i2c_id: i2c_internal
+    bits_per_sample: 16bit
+    sample_rate: 16000
+    use_microphone: false
+    use_mclk: true
+
+i2s_audio:
+  - id: i2s_audio_bus
+    i2s_mclk_pin: GPIO11
+    i2s_bclk_pin: GPIO17
+    i2s_lrclk_pin:
+      number: GPIO3
+      ignore_strapping_warning: true
+
+microphone:
+  - platform: i2s_audio
+    id: microphone_raw
+    adc_type: external
+    channel: left
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    i2s_din_pin: GPIO4
+    pdm: false
+    i2s_mode: primary
+
+speaker:
+  - platform: i2s_audio
+    id: speaker_raw
+    dac_type: external
+    i2s_dout_pin: GPIO48
+    channel: left
+    sample_rate: 16000
+    audio_dac: es8311_dac
+    i2s_mode: primary
+    bits_per_sample: 16bit
+    buffer_duration: 1s
+    timeout: 3s
+  - platform: mixer
+    id: speaker_mixer
+    output_speaker: speaker_raw
+    bits_per_sample: 16
+    num_channels: 1
+    task_stack_in_psram: true
+    source_speakers:
+      - id: speaker_mixer_media
+        timeout: 10s
+        buffer_duration: 100ms
+      - id: speaker_mixer_announcement
+        timeout: 10s
+        buffer_duration: 100ms
+  - platform: resampler
+    id: speaker_media
+    output_speaker: speaker_mixer_media
+    bits_per_sample: 16
+    sample_rate: 48000
+    task_stack_in_psram: true
+  - platform: resampler
+    id: speaker_announcement
+    output_speaker: speaker_mixer_announcement
+    bits_per_sample: 16
+    sample_rate: 48000
+    task_stack_in_psram: true
+
+audio_file:
+
+media_source:
+  - platform: audio_file
+    id: audio_file_announcement_source
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    codecs: [FLAC, PCM]
+
+media_player:
+  - platform: speaker_source
+    id: media_player_internal
+    name: Media Player
+    media_pipeline:
+      speaker: speaker_media
+      sample_rate: 16000
+      num_channels: 1
+      format: FLAC
+      sources:
+        - http_media_source
+        - sendspin_media_source
+    announcement_pipeline:
+      speaker: speaker_announcement
+      sample_rate: 16000
+      num_channels: 1
+      format: FLAC
+      sources:
+        - audio_file_announcement_source
+        - http_announcement_source
+    volume_increment: 0.05
+    volume_min: 0.3
+    volume_max: 0.85
+  - platform: sendspin
+    id: media_player_sendspin
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: true
+
+switch:
+  - platform: gpio
+    id: switch_speaker_enabled
+    name: Speaker Enable
+    pin: GPIO18
+    icon: "mdi:volume-high"
+    restore_mode: RESTORE_DEFAULT_ON
+    
