@@ -52,15 +52,15 @@ touchscreen:
 
             if (abs_dx > abs_dy) {
               if (dx > 0) {
-                ESP_LOGI("swipe", "RIGHT");
+                id(on_screen_swipe_right).execute();
               } else {
-                ESP_LOGI("swipe", "LEFT");
+                id(on_screen_swipe_left).execute();
               }
             } else {
               if (dy > 0) {
-                ESP_LOGI("swipe", "DOWN");
+                id(on_screen_swipe_down).execute();
               } else {
-                ESP_LOGI("swipe", "UP");
+                id(on_screen_swipe_up).execute();
               }
             }
 
@@ -81,5 +81,22 @@ touchscreen:
 #      x_raw: int
 #      y_raw: int
 #    then:
+#       - logger.log:
+#           level: debug
+#           tag: touchscreen
+#           format: "x=%d, y=%d, x_raw=%d, y_raw=%d"
+#           args: [x, y, x_raw, y_raw]
+#   - id: on_screen_swipe_right
+#     then:
+#       - logger.log: touchscreen RIGHT
+#   - id: on_screen_swipe_left
+#     then:
+#       - logger.log: touchscreen LEFT
+#   - id: on_screen_swipe_up
+#     then:
+#       - logger.log: touchscreen UP
+#   - id: on_screen_swipe_down
+#     then:
+#       - logger.log: touchscreen DOWN
 
   
