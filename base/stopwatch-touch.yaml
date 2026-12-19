@@ -1,0 +1,92 @@
+globals:
+  - id: swipe_handled
+    type: bool
+    initial_value: 'false'
+  - id: swipe_threshold
+    type: int
+    initial_value: '50'
+
+touchscreen:
+  - platform: cst816
+    id: touchscreen_internal
+    display: display_internal
+    interrupt_pin: GPIO13
+#   reset_pin: GPIO25
+    update_interval: 50ms # recommended if interrupt_pin is disabled
+    on_touch:
+      - lambda: |-
+          id(swipe_handled) = false;
+      - script.execute: 
+          id: on_screen_touch
+          x: !lambda 'return touch.x;'
+          y: !lambda 'return touch.y;'
+          x_raw: !lambda 'return touch.x_raw;'
+          y_raw: !lambda 'return touch.y_raw;'
+    on_update:
+      - lambda: |-
+          if (id(swipe_handled))
+            return;
+
+          for (auto touch : touches) {
+            if (touch.state < 1 || touch.state > 2)
+              continue;
+
+            int dx = touch.x - touch.x_org;
+            int dy = touch.y - touch.y_org;
+
+            int abs_dx = abs(dx);
+            int abs_dy = abs(dy);
+
+            if (abs_dx < id(swipe_threshold) && abs_dy < id(swipe_threshold))
+              continue;
+
+            id(swipe_handled) = true;
+
+            if (abs_dx > abs_dy) {
+              if (dx > 0) {
+                id(on_screen_swipe_right).execute();
+              } else {
+                id(on_screen_swipe_left).execute();
+              }
+            } else {
+              if (dy > 0) {
+                id(on_screen_swipe_down).execute();
+              } else {
+                id(on_screen_swipe_up).execute();
+              }
+            }
+
+            break;
+          }
+    on_release:
+      - lambda: |-
+          id(swipe_handled) = false;
+
+#
+# Copy this block to main yaml
+#
+# script:
+#   - id: on_screen_touch
+#     parameters:
+#       x: int
+#       y: int
+#       x_raw: int
+#       y_raw: int
+#     then:
+#       - logger.log:
+#           level: debug
+#           tag: touchscreen
+#           format: "x=%d, y=%d, x_raw=%d, y_raw=%d"
+#           args: [x, y, x_raw, y_raw]
+#   - id: on_screen_swipe_right
+#     then:
+#       - logger.log: touchscreen RIGHT
+#   - id: on_screen_swipe_left
+#     then:
+#       - logger.log: touchscreen LEFT
+#   - id: on_screen_swipe_up
+#     then:
+#       - logger.log: touchscreen UP
+#   - id: on_screen_swipe_down
+#     then:
+#       - logger.log: touchscreen DOWN

@@ -1,0 +1,166 @@
+esphome:
+  includes:
+    - battery.h
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2c:
+  - id: i2c_internal
+    sda: GPIO47
+    scl: GPIO48
+    scan: true
+
+time:
+  - platform: rx8130
+    id: clock_time
+    i2c_id: i2c_internal
+    update_interval: never
+  - platform: homeassistant
+    on_time_sync:
+      then:
+        rx8130.write_time:
+
+external_components:
+  # - source:
+  #     type: local
+  #     path: esphome_components/components
+  #   components: [ m5pm1 ]
+#  - source:
+#      type: git
+#      url: https://github.com/masayoshikuroda/esphome_components
+#      ref: main
+#    components: [ m5pm1 ]
+#    refresh: 1min
+  # - source:
+  #     type: git
+  #     url: https://github.com/masayoshikuroda/esphome_components
+  #     ref: main
+  #   components: [ m5pm1 ]
+  #   refresh: 1min
+  - source:
+      type: git
+      url: https://github.com/m5stack/esphome
+      ref: feat-m5pm1
+    components: [ m5pm1 ]
+    refresh: 1min
+  - source:
+      type: git
+      url: https://github.com/m5stack/esphome
+      ref: feat-m5ioe1
+    components: [ m5stack_ioe1 ]
+    refresh: 1min
+
+m5pm1:
+  id: m5pm1_id
+  i2c_id: i2c_internal
+  address: 0x6E
+
+# binary_sensor:
+#   - platform: template
+#     id: battery_charging
+#     name: Battery Charging
+#     lambda:
+#       return id(m5pm1_id).is_charging();
+
+# sensor:
+#   - platform: template
+#     name: Battery VREF
+#     unit_of_measurement: "mA"
+#     lambda:
+#       return id(m5pm1_id).get_vref();
+#   - platform: template
+#     id: sensor_vbat
+#     name: Battery VBAT
+#     unit_of_measurement: "mA"
+#     lambda:
+#       return id(m5pm1_id).get_vbat();
+#   - platform: template
+#     name: Battery VIN
+#     unit_of_measurement: "mA"
+#     lambda:
+#       return id(m5pm1_id).get_vin();
+#   - platform: template
+#     name: Battery 5VINOUT
+#     unit_of_measurement: "mA"
+#     lambda:
+#       return id(m5pm1_id).get_5vinout();
+#   - platform: template
+#     name: "Battery Level"
+#     id: sensor_battery_percent
+#     unit_of_measurement: "%"
+#     device_class: battery
+#     state_class: measurement
+#     accuracy_decimals: 0
+#     update_interval: 10s
+#     lambda: |-
+#       return calc_battery_level(id(sensor_vbat));
+
+m5stack_ioe1:
+  id: m5ioe1_hub
+  address: 0x4F
+  reset: false
+
+switch:
+  # - platform: gpio
+  #   name: "M5IOE1 MUX_CTR"
+  #   pin:
+  #     m5stack_ioe1_id: m5ioe1_hub
+  #     number: 0
+  #     mode:
+  #       output: true
+  #   restore_mode: ALWAYS_OFF
+  - platform: gpio
+    name: "M5IOE1 AU_EN"
+    pin:
+      m5stack_ioe1_id: m5ioe1_hub
+      number: 2
+      mode:
+        output: true
+    restore_mode: ALWAYS_ON
+  # - platform: gpio
+  #   name: "M5IOE1 MT_PWM"
+  #   pin:
+  #     m5stack_ioe1_id: m5ioe1_hub
+  #     number: 8
+  #     mode:
+  #       output: true
+  #   restore_mode: ALWAYS_OFF
+  - platform: gpio
+    name: "M5IOE1 L3B_EN"
+    pin:
+      m5stack_ioe1_id: m5ioe1_hub
+      number: 7
+      mode:
+        output: true
+    restore_mode: ALWAYS_ON
+  - platform: gpio
+    name: "M5IOE1 SPK_EN"
+    pin:
+      m5stack_ioe1_id: m5ioe1_hub
+      number: 9
+      mode:
+        output: true
+    restore_mode: ALWAYS_ON
+  # - platform: gpio
+  #   name: "M5IOE1 TP_RST"
+  #   pin:
+  #     m5stack_ioe1_id: m5ioe1_hub
+  #     number: 3
+  #     mode:
+  #       output: true
+  #   restore_mode: ALWAYS_OFF
+  # - platform: gpio
+  #   name: "M5IOE1 OLED_RST"
+  #   pin:
+  #     m5stack_ioe1_id: m5ioe1_hub
+  #     number: 4
+  #     mode:
+  #       output: true
+  #   restore_mode: ALWAYS_OFF
