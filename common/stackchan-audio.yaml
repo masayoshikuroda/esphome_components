@@ -38,7 +38,7 @@ media_player:
 sensor:
   - platform: sound_level
     id: sensor_sound_level
-    microphone: microphone_stackchan
+    microphone: microphone_raw
     passive: true
     measurement_duration: 66ms
     rms:
