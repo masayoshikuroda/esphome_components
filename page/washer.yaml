@@ -1,0 +1,95 @@
+script:
+  - id: draw_washer
+    mode: single
+    parameters:
+      it: display::Display*
+      font: font::Font*
+      sensor: sensor::Sensor*
+    then:
+      - lambda: |-
+          const int w = it->get_width();
+          const int h = it->get_height();
+          if (w <= 0 || h <= 0)
+            return;
+
+          const int margin = std::max(2, std::min(w, h) / 24);
+          const int gap = std::max(4, std::min(w, h) / 24);
+          const int left_w = (w * 6) / 10;
+          const int right_w = std::max(0, w - left_w);
+
+          it->filled_rectangle(0, 0, left_w, h, Color::BLACK);
+          it->filled_rectangle(left_w, 0, right_w, h, Color::BLACK);
+
+          const int l_avail_w = std::max(16, left_w - margin * 2 - gap / 2);
+          const int l_avail_h = std::max(16, h - margin * 2);
+          const int icon_h = std::max(16, std::min(l_avail_h, l_avail_w * 6 / 5));
+          const int icon_w = std::max(16, std::min(l_avail_w, icon_h * 4 / 5));
+          const int icon_x = (left_w - icon_w) / 2;
+          const int icon_y = (h - icon_h) / 2;
+          const int pad = std::max(2, std::min(icon_w, icon_h) / 12);
+          const int bx = icon_x + pad;
+          const int by = icon_y + pad;
+          const int bw = std::max(8, icon_w - pad * 2);
+          const int bh = std::max(8, icon_h - pad * 2);
+          const float power_w = sensor->state;
+          const bool running = !std::isnan(power_w) && power_w > 5.0f;
+          const esphome::Color state_color = running ? esphome::Color(0x38BDF8) : Color::WHITE;
+          const esphome::Color inactive_color = esphome::Color(0x64748B);
+          const bool button_on =
+              running && (static_cast<uint32_t>(millis()) / 1000U % 2U == 0U);
+
+          it->filled_rectangle(icon_x, icon_y, icon_w, icon_h, Color::BLACK);
+          it->rectangle(bx, by, bw, bh, Color::WHITE);
+          const int panel_h = std::max(4, bh / 5);
+          it->horizontal_line(bx, by + panel_h, bw, Color::WHITE);
+
+          if (bw >= 24 && panel_h >= 6) {
+            const int btn_y = by + panel_h / 2;
+            const int btn_r = std::max(1, panel_h / 5);
+            const int lcd_w = std::max(8, bw * 2 / 5);
+            const int lcd_y_margin = std::max(2, panel_h / 4);
+            const int lcd_h = std::max(2, panel_h - lcd_y_margin * 2);
+            const int lcd_x = bx + std::max(3, panel_h / 2);
+            const int lcd_y = by + lcd_y_margin;
+            it->rectangle(lcd_x, lcd_y, lcd_w, lcd_h, Color::WHITE);
+            it->filled_circle(bx + bw - bw / 3, btn_y, btn_r,
+                              button_on ? state_color : inactive_color);
+            it->filled_circle(bx + bw - bw / 6, btn_y, btn_r, inactive_color);
+          }
+
+          const int drum_top = by + panel_h + 2;
+          const int drum_h = std::max(6, (by + bh - 2) - drum_top);
+          const int cx = bx + bw / 2;
+          const int cy = drum_top + drum_h / 2;
+          const int r = std::max(3, std::min(bw / 2 - 3, drum_h / 2 - 2));
+          it->circle(cx, cy, r, Color::WHITE);
+          const int window_r = static_cast<int>(r * 0.7f);
+          if (window_r >= 3)
+            it->circle(cx, cy, window_r, Color::WHITE);
+
+          if (font == nullptr || right_w <= 0)
+            return;
+
+          char val_buf[32];
+          if (std::isnan(power_w)) {
+            std::snprintf(val_buf, sizeof(val_buf), "--- W");
+          } else {
+            std::snprintf(val_buf, sizeof(val_buf), "%.1f W", power_w);
+          }
+
+          int lx1 = 0, ly1 = 0, lw = 0, lh = 0;
+          int vx1 = 0, vy1 = 0, vw = 0, vh = 0;
+          font->measure("POWER", &lx1, &ly1, &lw, &lh);
+          font->measure(val_buf, &vx1, &vy1, &vw, &vh);
+
+          const int line_gap = std::max(2, lh / 4);
+          const int block_h = lh + line_gap + vh;
+          const int r_center_x = left_w + right_w / 2;
+          const int block_top = std::max(margin, (h - block_h) / 2);
+          const int label_x = r_center_x - lw / 2 - lx1;
+          const int label_y = block_top - ly1;
+          const int val_x = r_center_x - vw / 2 - vx1;
+          const int val_y = block_top + lh + line_gap - vy1;
+
+          it->print(label_x, label_y, font, esphome::Color(0x94A3B8), "POWER");
+          it->print(val_x, val_y, font, Color::WHITE, val_buf);
