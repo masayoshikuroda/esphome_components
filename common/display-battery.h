@@ -36,5 +36,5 @@ inline void draw_battery_page(esphome::display::Display &it,
   }
   it.fill(batt_color);
 
-  it.printf(cx, cy + 112, font, color_white, esphome::display::TextAlign::TOP_CENTER, "%.0f%%", pct);
+  it.printf(cx, cy, font, color_white, esphome::display::TextAlign::CENTER, "%.0f%%", pct);
 }

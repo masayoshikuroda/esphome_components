@@ -5,6 +5,12 @@ font:
   - file: "gfonts://Roboto"
     size: 40
     id: font_40 
+  - file: "gfonts://Roboto"
+    size: 80
+    id: font_80 
+  - file: "gfonts://Roboto"
+    size: 120
+    id: font_120
 
   - file: "gfonts://Oswald"
     size: 20
