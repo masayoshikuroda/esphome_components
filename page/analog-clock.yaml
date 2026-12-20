@@ -185,23 +185,3 @@ script:
                                       static_cast<int>(radius * 0.82f),
                                       Color(0xFF4500), 2, 18);
           it->filled_circle(cx, cy, 10, Color::BLACK);
-
-  - id: draw_digital_clock
-    mode: single
-    parameters:
-      it: display::Display*
-      now: esphome::ESPTime
-      font: display::BaseFont*
-    then:
-      - lambda: |-
-          const int cx = it->get_width() / 2;
-          const int cy = it->get_height() / 2;
-          if (!now.is_valid()) {
-            it->print(cx, cy, font, Color::WHITE, esphome::display::TextAlign::CENTER,
-                      "SYNCING...");
-            return;
-          }
-          it->strftime(cx, cy, font, Color::BLACK,
-                       esphome::display::TextAlign::BOTTOM_CENTER, "%Y-%m-%d", now);
-          it->strftime(cx, cy, font, Color::BLACK,
-                       esphome::display::TextAlign::TOP_CENTER, "%H:%M:%S", now);

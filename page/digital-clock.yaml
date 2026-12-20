@@ -1,0 +1,95 @@
+script:
+  - id: draw_7seg_char
+    mode: parallel
+    parameters:
+      it: display::Display*
+      x: int
+      y: int
+      width: int
+      height: int
+      color: Color
+      value: int
+    then:
+      - lambda: |-
+          if (it == nullptr || width <= 0 || height <= 0 || value < 0 || value > 9)
+            return;
+
+          static constexpr uint8_t SEGMENT_PATTERNS[] = {
+              0x3F, 0x06, 0x5B, 0x4F, 0x66,
+              0x6D, 0x7D, 0x07, 0x7F, 0x6F,
+          };
+          const uint8_t pattern = SEGMENT_PATTERNS[value];
+          const int thickness = std::max(1, std::min(width, height / 2) / 6);
+          const int horizontal_length = width - thickness * 2;
+          const int middle_y = height / 2;
+          const int vertical_length = std::max(0, middle_y - thickness * 2);
+
+          if (pattern & 0x01)
+            it->filled_rectangle(x + thickness, y, horizontal_length, thickness, color);
+          if (pattern & 0x02)
+            it->filled_rectangle(x + width - thickness, y + thickness,
+                                 thickness, vertical_length, color);
+          if (pattern & 0x04)
+            it->filled_rectangle(x + width - thickness, y + middle_y + thickness,
+                                 thickness, vertical_length, color);
+          if (pattern & 0x08)
+            it->filled_rectangle(x + thickness, y + height - thickness,
+                                 horizontal_length, thickness, color);
+          if (pattern & 0x10)
+            it->filled_rectangle(x, y + middle_y + thickness,
+                                 thickness, vertical_length, color);
+          if (pattern & 0x20)
+            it->filled_rectangle(x, y + thickness,
+                                 thickness, vertical_length, color);
+          if (pattern & 0x40)
+            it->filled_rectangle(x + thickness, y + middle_y - thickness / 2,
+                                 horizontal_length, thickness, color);
+
+  - id: draw_digital_clock_time
+    mode: single
+    parameters:
+      it: display::Display*
+      now: esphome::ESPTime
+      color: Color
+      cx: int
+      cy: int
+      width: int
+      height: int
+    then:
+      - lambda: |-
+          if (it == nullptr || !now.is_valid() || width <= 0 || height <= 0)
+            return;
+
+          const int char_width = width;
+          const int char_height = height;
+          const int colon_width = std::max(2, width / 4);
+          const int gap = std::max(1, width / 8);
+          const int total_width =
+              char_width * 6 + colon_width * 2 + gap * 7;
+          const int start_x = cx - total_width / 2;
+          const int start_y = cy - char_height / 2;
+          const int hour = now.hour;
+          const int minute = now.minute;
+          const int second = now.second;
+          const int digits[] = {
+              hour / 10, hour % 10,
+              minute / 10, minute % 10,
+              second / 10, second % 10,
+          };
+          int x = start_x;
+
+          for (int i = 0; i < 6; i++) {
+            id(draw_7seg_char).execute(it, x, start_y, char_width,
+                                       char_height, color, digits[i]);
+            x += char_width + gap;
+            if (i == 1 || i == 3) {
+              const int colon_x = x;
+              const int colon_y = start_y + char_height / 2;
+              const int dot_r = std::max(1, colon_width / 3);
+              it->filled_circle(colon_x, colon_y - char_height / 6,
+                                dot_r, color);
+              it->filled_circle(colon_x, colon_y + char_height / 6,
+                                dot_r, color);
+              x += colon_width + gap;
+            }
+          }
