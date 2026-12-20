@@ -122,6 +122,7 @@ sensor:
       name: "Battery Voltage"
       entity_category: diagnostic
     battery_level:
+      id: sensor_battery_percent
       name: "Battery Level"
       entity_category: diagnostic
       filters:
