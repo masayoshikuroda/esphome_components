@@ -10,7 +10,7 @@ script:
           const int cx = it->get_width() / 2;
           const int cy = it->get_height() / 2;
 
-          it->fill(id(color_white));
+          it->fill(Color::WHITE);
           if (!sensor->has_state()) {
             it->print(cx, cy, font, Color::BLACK, esphome::display::TextAlign::CENTER, "Unavailable.");
             return;
@@ -21,11 +21,11 @@ script:
           }
 
           const float pct = sensor->state;
-          esphome::Color batt_color = Color::GREEN;
+          esphome::Color batt_color = id(color_green);
           if (pct <= 15.0f) {
-            batt_color = Color::RED;
+            batt_color = id(color_red);
           } else if (pct <= 30.0f) {
-            batt_color = Color::YELLOW;
+            batt_color = id(color_orange);
           }
           it->fill(batt_color);
-          it->printf(cx, cy, font, Color::WHITE esphome::display::TextAlign::CENTER, "%.0f%%", pct);
+          it->printf(cx, cy, font, Color::WHITE, esphome::display::TextAlign::CENTER, "%.0f%%", pct);
