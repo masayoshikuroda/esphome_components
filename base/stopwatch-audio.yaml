@@ -83,7 +83,7 @@ media_player:
       speaker: speaker_media
       sample_rate: 16000
       num_channels: 1
-      format: FLAC
+      format: NONE
       sources:
         - http_media_source
         - sendspin_media_source
@@ -91,7 +91,7 @@ media_player:
       speaker: speaker_announcement
       sample_rate: 16000
       num_channels: 1
-      format: FLAC
+      format: NONE
       sources:
         - audio_file_announcement_source
         - http_announcement_source
