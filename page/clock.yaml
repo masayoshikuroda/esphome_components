@@ -1,0 +1,207 @@
+script:
+  - id: draw_clock_tick
+    mode: parallel
+    parameters:
+      it: display::Display*
+      cx: int
+      cy: int
+      outer_radius: int
+      tick_index: int
+      color: Color
+      thickness: int
+      inner_offset: int
+      outer_offset: int
+    then:
+      - lambda: |-
+          const int t_max = std::max(1, thickness);
+          const float angle = (static_cast<float>(tick_index) * 6.0f - 90.0f) * static_cast<float>(M_PI / 180.0);
+          const float cos_a = std::cos(angle);
+          const float sin_a = std::sin(angle);
+          const float nx = -sin_a;
+          const float ny = cos_a;
+          const int r_outer = outer_radius - outer_offset;
+          const int r_inner = outer_radius - inner_offset;
+          const float bx1 = static_cast<float>(cx) + cos_a * static_cast<float>(r_inner);
+          const float by1 = static_cast<float>(cy) + sin_a * static_cast<float>(r_inner);
+          const float bx2 = static_cast<float>(cx) + cos_a * static_cast<float>(r_outer);
+          const float by2 = static_cast<float>(cy) + sin_a * static_cast<float>(r_outer);
+
+          for (int k = 0; k < t_max; k++) {
+            const float offset = static_cast<float>(k) - (static_cast<float>(t_max - 1) * 0.5f);
+            const int x1 = static_cast<int>(std::lround(bx1 + nx * offset));
+            const int y1 = static_cast<int>(std::lround(by1 + ny * offset));
+            const int x2 = static_cast<int>(std::lround(bx2 + nx * offset));
+            const int y2 = static_cast<int>(std::lround(by2 + ny * offset));
+            it->line(x1, y1, x2, y2, color);
+          }
+
+  - id: draw_clock_tick_label
+    mode: parallel
+    parameters:
+      it: display::Display*
+      cx: int
+      cy: int
+      outer_radius: int
+      tick_index: int
+      label: string
+      font: display::BaseFont*
+      color: Color
+      radius_offset: int
+    then:
+      - lambda: |-
+          const float angle = (static_cast<float>(tick_index) * 6.0f - 90.0f) * static_cast<float>(M_PI / 180.0);
+          const float r = static_cast<float>(outer_radius - radius_offset);
+          const int x = static_cast<int>(std::lround(static_cast<float>(cx) + std::cos(angle) * r));
+          const int y = static_cast<int>(std::lround(static_cast<float>(cy) + std::sin(angle) * r));
+          it->print(x, y, font, color, esphome::display::TextAlign::CENTER, label.c_str());
+
+  - id: draw_clock_hand
+    mode: parallel
+    parameters:
+      it: display::Display*
+      cx: int
+      cy: int
+      seconds_value: float
+      period_sec: float
+      length: int
+      color: Color
+      thickness: int
+      tail_length: int
+    then:
+      - lambda: |-
+          if (period_sec <= 0.0f)
+            return;
+          const int t_max = std::max(1, thickness);
+          const float angle = ((seconds_value / period_sec) * 360.0f - 90.0f) * static_cast<float>(M_PI / 180.0);
+          const float cos_a = std::cos(angle);
+          const float sin_a = std::sin(angle);
+          const float nx = -sin_a;
+          const float ny = cos_a;
+          const float bx1 = static_cast<float>(cx) + cos_a * (-static_cast<float>(tail_length));
+          const float by1 = static_cast<float>(cy) + sin_a * (-static_cast<float>(tail_length));
+          const float bx2 = static_cast<float>(cx) + cos_a * static_cast<float>(length);
+          const float by2 = static_cast<float>(cy) + sin_a * static_cast<float>(length);
+
+          for (int k = 0; k < t_max; k++) {
+            const float offset = static_cast<float>(k) - (static_cast<float>(t_max - 1) * 0.5f);
+            const int x1 = static_cast<int>(std::lround(bx1 + nx * offset));
+            const int y1 = static_cast<int>(std::lround(by1 + ny * offset));
+            const int x2 = static_cast<int>(std::lround(bx2 + nx * offset));
+            const int y2 = static_cast<int>(std::lround(by2 + ny * offset));
+            it->line(x1, y1, x2, y2, color);
+          }
+
+  - id: draw_clock_minute_ticks
+    mode: single
+    parameters:
+      it: display::Display*
+      cx: int
+      cy: int
+      outer_radius: int
+    then:
+      - lambda: |-
+          const int outer_offset = outer_radius / 30;
+          const int minute_inner_offset = outer_radius / 12;
+
+          for (int i = 0; i < 60; i++) {
+            id(draw_clock_tick).execute(it, cx, cy, outer_radius, i,
+                                        Color::BLACK, 1, minute_inner_offset,
+                                        outer_offset);
+          }
+
+  - id: draw_clock_hour_ticks
+    mode: single
+    parameters:
+      it: display::Display*
+      cx: int
+      cy: int
+      outer_radius: int
+    then:
+      - lambda: |-
+          const int outer_offset = outer_radius / 30;
+          const int hour_inner_offset = outer_radius / 6;
+
+          for (int i = 0; i < 60; i += 5) {
+            id(draw_clock_tick).execute(it, cx, cy, outer_radius, i,
+                                        Color::BLACK, 3, hour_inner_offset,
+                                        outer_offset);
+          }
+
+  - id: draw_clock_hour_tick_labels
+    mode: single
+    parameters:
+      it: display::Display*
+      cx: int
+      cy: int
+      outer_radius: int
+      font: display::BaseFont*
+    then:
+      - lambda: |-
+          const int radius_offset = static_cast<int>(0.3f * outer_radius);
+
+          for (int hour = 1; hour <= 12; hour++) {
+            char tick_label[4];
+            std::snprintf(tick_label, sizeof(tick_label), "%d", hour);
+            const int tick_index = hour * 5;
+            id(draw_clock_tick_label).execute(it, cx, cy, outer_radius,
+                                              tick_index, tick_label, font,
+                                              Color::BLACK, radius_offset);
+          }
+
+  - id: draw_analog_clock
+    mode: single
+    parameters:
+      it: display::Display*
+      now: esphome::ESPTime
+      font: display::BaseFont*
+    then:
+      - lambda: |-
+          const int cx = it->get_width() / 2;
+          const int cy = it->get_height() / 2;
+          const int radius = std::min(cx, cy) - 8;
+
+          it->filled_circle(cx, cy, radius, Color::WHITE);
+
+          id(draw_clock_minute_ticks).execute(it, cx, cy, radius);
+          id(draw_clock_hour_ticks).execute(it, cx, cy, radius);
+          id(draw_clock_hour_tick_labels).execute(it, cx, cy, radius, font);
+
+          if (!now.is_valid()) {
+            it->print(cx, cy, font, Color::WHITE, esphome::display::TextAlign::CENTER, "SYNCING...");
+            return;
+          }
+
+          const float sec_total = static_cast<float>(now.second);
+          const float min_total = static_cast<float>(now.minute) * 60.0f + sec_total;
+          const float hour_total = static_cast<float>(now.hour % 12) * 3600.0f + min_total;
+
+          id(draw_clock_hand).execute(it, cx, cy, hour_total, 43200.0f,
+                                      static_cast<int>(radius * 0.50f),
+                                      Color::BLACK, 5, 10);
+          id(draw_clock_hand).execute(it, cx, cy, min_total, 3600.0f,
+                                      static_cast<int>(radius * 0.72f),
+                                      Color::BLACK, 3, 14);
+          id(draw_clock_hand).execute(it, cx, cy, sec_total, 60.0f,
+                                      static_cast<int>(radius * 0.82f),
+                                      Color(0xFF4500), 2, 18);
+          it->filled_circle(cx, cy, 10, Color::BLACK);
+
+  - id: draw_digital_clock
+    mode: single
+    parameters:
+      it: display::Display*
+      now: esphome::ESPTime
+      font: display::BaseFont*
+    then:
+      - lambda: |-
+          const int cx = it->get_width() / 2;
+          const int cy = it->get_height() / 2;
+          if (!now.is_valid()) {
+            it->print(cx, cy, font, Color::WHITE, esphome::display::TextAlign::CENTER,
+                      "SYNCING...");
+            return;
+          }
+          it->strftime(cx, cy, font, Color::BLACK,
+                       esphome::display::TextAlign::BOTTOM_CENTER, "%Y-%m-%d", now);
+          it->strftime(cx, cy, font, Color::BLACK,
+                       esphome::display::TextAlign::TOP_CENTER, "%H:%M:%S", now);
