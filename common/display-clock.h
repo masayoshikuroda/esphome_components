@@ -110,22 +110,26 @@ inline void draw_analog_clock(esphome::display::Display &it, esphome::ESPTime no
   const int radius = std::min(cx, cy) - 8;
 
   it.filled_circle(cx, cy, radius, Color::WHITE);
-  it.circle(cx, cy, radius, Color(0x404040));
+//  it.circle(cx, cy, radius, Color(0x404040));
 
+  const int outer_offset  = radius / 30;
   for (int i = 0; i < 60; i++) {
-    draw_tick(it, cx, cy, radius, i, Color::BLACK, 1, 12, 4);
+      const int minute_inner_offset = radius / 12;
+      draw_tick(it, cx, cy, radius, i, Color::BLACK, 1, minute_inner_offset, outer_offset);
     
     if (i % 5 == 0) {
-      draw_tick(it, cx, cy, radius, i, Color::BLACK, 3, 22, 4);
+      const int hour_inner_offset = radius / 6;
+      draw_tick(it, cx, cy, radius, i, Color::BLACK, 3, hour_inner_offset, outer_offset);
     }
   }
   
   // 目盛りラベル表示
+  const int radius_offset  = 0.3 * radius ;
   for (int hour = 1; hour <= 12; hour++) {
     char tick_label[4];
     std::snprintf(tick_label, sizeof(tick_label), "%d", hour);
     const int tick_index = hour * 5;
-    draw_tick_label(it, cx, cy, radius, tick_index, tick_label, font, Color::BLACK, 50);
+    draw_tick_label(it, cx, cy, radius, tick_index, tick_label, font, Color::BLACK, radius_offset);
   }
 
   if (!now.is_valid()) {
