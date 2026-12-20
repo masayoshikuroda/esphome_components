@@ -66,6 +66,16 @@ uint8_t M5PM1Component::_read_reg(uint8_t reg) {
   return value;
 }
 
+uint16_t M5PM1Component::_read_reg16(uint8_t reg) {
+  uint16_t value = 0;
+
+  if (this->read_register(reg, (uint8_t*)&value, 2) != i2c::ERROR_OK) {
+    ESP_LOGW(TAG, "I2C read failed: register 0x%04X", reg);
+  }
+
+  return value;
+}
+
 void M5PM1Component::_write_reg(uint8_t reg, uint8_t value) {
   if (this->write_register(reg, &value, 1) != i2c::ERROR_OK) {
     ESP_LOGW(TAG, "I2C write failed: register 0x%02X", reg);
@@ -104,6 +114,28 @@ void M5PM1Component::set_5v_enabled(bool on) {
 
 void M5PM1Component::set_charging_enabled(bool on) {
   this->_update_reg(REG_PWR_CFG, PWR_CFG_CHG_EN, on);
+}
+
+void M5PM1Component::set_gpio(uint8_t num, bool mode, bool output, bool pull, bool drive) {
+  uint8_t func = num > 3 ? REG_GPIO_FUNC1 : REG_GPIO_FUNC0;
+  uint8_t pin = num % 4;
+
+  uint8_t field = 0b11 << (2*pin);
+  uint8_t mask = 1 << pin;
+
+  // GPIO
+  this->_update_reg(func, field, false);
+
+  // Output
+  this->_update_reg(REG_GPIO_MODE, mask, mode);
+
+  // Push-Pull
+  this->_update_reg(REG_GPIO_DRV, mask, pull);
+
+  // LOW | HIGH
+  this->_update_reg(REG_GPIO_OUT, mask, output);
+
+  ESP_LOGD(TAG, "GPIO%d: %s", num, output ? "ON" : "OFF");
 }
 
 // on ?  L3A : L3B

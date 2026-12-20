@@ -24,14 +24,21 @@ class M5PM1Component : public PollingComponent, public i2c::I2CDevice {
   void set_dcdc_enabled(bool on);
   void set_5v_enabled(bool on);
   void set_charging_enabled(bool on);
+  void set_gpio(uint8_t num, bool mode, bool output, bool pull, bool drive);
   void set_standby(bool on);
   void set_speaker_amplifier(bool on);
   void shutdown(bool hold = true);
 
   bool is_charging();
   
+  uint16_t get_vref()     { return this->_read_reg16(REG_VREF_L); }
+  uint16_t get_vbat()     { return this->_read_reg16(REG_VBAT_L); }
+  uint16_t get_vin()      { return this->_read_reg16(REG_VIN_L); }
+  uint16_t get_5vinout()  { return this->_read_reg16(REG_5VINOUT_L); }
+
  protected:
   uint8_t _read_reg(uint8_t reg);
+  uint16_t _read_reg16(uint8_t reg);
   void _write_reg(uint8_t reg, uint8_t val);
   void _update_reg(uint8_t reg, uint8_t mask, bool set);
 
@@ -52,8 +59,10 @@ class M5PM1Component : public PollingComponent, public i2c::I2CDevice {
   static const uint8_t REG_GPIO_FUNC0 = 0x16;
   static const uint8_t REG_GPIO_FUNC1 = 0x17;
 
+  static const uint8_t REG_VREF_L = 0x20;
   static const uint8_t REG_VBAT_L = 0x22;
-  static const uint8_t REG_VBAT_H = 0x23;
+  static const uint8_t REG_VIN_L = 0x24;
+  static const uint8_t REG_5VINOUT_L = 0x26;
 
   // PWR_CFG
   static const uint8_t PWR_CFG_CHG_EN = (1 << 0);
