@@ -12,20 +12,20 @@ script:
 
           it->fill(id(color_white));
           if (!sensor->has_state()) {
-            it->print(cx, cy, font, id(color_black), esphome::display::TextAlign::CENTER, "Unavailable.");
+            it->print(cx, cy, font, Color::BLACK, esphome::display::TextAlign::CENTER, "Unavailable.");
             return;
           }
           if (std::isnan(sensor->state)) {
-            it->print(cx, cy, font, id(color_black), esphome::display::TextAlign::CENTER, "Invalid.");
+            it->print(cx, cy, font, Color::BLACK, esphome::display::TextAlign::CENTER, "Invalid.");
             return;
           }
 
           const float pct = sensor->state;
-          esphome::Color batt_color = id(color_green);
+          esphome::Color batt_color = Color::GREEN;
           if (pct <= 15.0f) {
-            batt_color = id(color_red);
+            batt_color = Color::RED;
           } else if (pct <= 30.0f) {
-            batt_color = id(color_orange);
+            batt_color = Color::YELLOW;
           }
           it->fill(batt_color);
-          it->printf(cx, cy, font, id(color_white), esphome::display::TextAlign::CENTER, "%.0f%%", pct);
+          it->printf(cx, cy, font, Color::WHITE esphome::display::TextAlign::CENTER, "%.0f%%", pct);
