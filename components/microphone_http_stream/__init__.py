@@ -12,7 +12,13 @@ from esphome.components import (
 )
 from esphome.components.web_server_base import CONF_WEB_SERVER_BASE_ID
 import esphome.config_validation as cv
-from esphome.const import CONF_ID, CONF_MICROPHONE, CONF_SOURCE, CONF_WIFI
+from esphome.const import (
+    CONF_GAIN_FACTOR,
+    CONF_ID,
+    CONF_MICROPHONE,
+    CONF_SOURCE,
+    CONF_WIFI,
+)
 import esphome.final_validate as fv
 from esphome.types import ConfigType
 
@@ -85,6 +91,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_STREAM_ID): cv.All(cv.string_strict, validate_stream_id),
             cv.Optional(CONF_MAX_CLIENTS, default=1): cv.int_range(min=1, max=3),
             cv.Optional(CONF_WAV_HEADER, default=False): cv.boolean,
+            cv.Optional(CONF_GAIN_FACTOR): cv.int_range(min=1, max=64),
             cv.Required(CONF_SOURCE): microphone.microphone_source_schema(
                 min_bits_per_sample=16,
                 max_bits_per_sample=16,
@@ -129,5 +136,6 @@ async def to_code(config: ConfigType) -> None:
         f"{STREAM_PATH_PREFIX}{stream_id}",
         clients,
         config[CONF_WAV_HEADER],
+        config.get(CONF_GAIN_FACTOR, 0),
     )
     await cg.register_component(var, config)

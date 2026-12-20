@@ -60,6 +60,9 @@ void MicrophoneHttpStream::write_wav_header_(char *header, uint32_t sample_rate)
 }
 
 void MicrophoneHttpStream::setup() {
+  if (this->gain_factor_ > 0)
+    this->source_->set_gain_factor(this->gain_factor_);
+
   this->large_ring_ = this->clients_.size() > 1;
 #ifdef USE_PSRAM
   // With PSRAM one client also gets the large ring, so it rides out Wi-Fi pauses of several seconds

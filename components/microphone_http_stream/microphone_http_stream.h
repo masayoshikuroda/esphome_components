@@ -72,8 +72,10 @@ class MicrophoneHttpStream final : public Component, public AsyncWebHandler {
   /// @param stream_path "/audio/microphones/<stream_id>" string literal built by code generation
   /// @param clients one slot per allowed client, static storage built by code generation
   MicrophoneHttpStream(microphone::MicrophoneSource *source, web_server_base::WebServerBase *base,
-                       const char *stream_path, std::span<ClientSlot> clients, bool wav_header)
-      : source_(source), base_(base), stream_path_(stream_path), clients_(clients), wav_header_(wav_header) {}
+                       const char *stream_path, std::span<ClientSlot> clients, bool wav_header,
+                       int32_t gain_factor)
+      : source_(source), base_(base), stream_path_(stream_path), clients_(clients), wav_header_(wav_header),
+        gain_factor_(gain_factor) {}
 
   void setup() override;
   void loop() override;
@@ -107,6 +109,7 @@ class MicrophoneHttpStream final : public Component, public AsyncWebHandler {
   std::span<ClientSlot> clients_;
   bool large_ring_{false};  // Set in setup()
   bool wav_header_;
+  int32_t gain_factor_;
 };
 
 }  // namespace esphome::microphone_http_stream
