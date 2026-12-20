@@ -5,10 +5,23 @@ globals:
   - id: swipe_threshold
     type: int
     initial_value: '50'
+  - id: tap_x
+    type: int
+    initial_value: '0'
+  - id: tap_y
+    type: int
+    initial_value: '0'
+  - id: tap_x_raw
+    type: int
+    initial_value: '0'
+  - id: tap_y_raw
+    type: int
+    initial_value: '0'
 
 touchscreen:
   - platform: ft63x6
     id: touch
+    display: display_internal
     i2c_id: bsp_bus
     update_interval: 20ms
     reset_pin:
@@ -22,14 +35,11 @@ touchscreen:
     on_touch:
       - lambda: |-
           ESP_LOGD("touchscreen", "x=%d, y=%d, x_raw=%d, y_raw=%0d", touch.x, touch.y, touch.x_raw, touch.y_raw);
-      - lambda: |-
           id(swipe_handled) = false;
-      - script.execute: 
-          id: on_screen_touch
-          x: !lambda 'return touch.x;'
-          y: !lambda 'return touch.y;'
-          x_raw: !lambda 'return touch.x_raw;'
-          y_raw: !lambda 'return touch.y_raw;'
+          id(tap_x) = touch.x;
+          id(tap_y) = touch.y;
+          id(tap_x_raw) = touch.x_raw;
+          id(tap_y_raw) = touch.y_raw;
     on_update:
       - lambda: |-
           if (id(swipe_handled))
@@ -67,6 +77,16 @@ touchscreen:
             break;
           }
     on_release:
+      - if:
+          condition:
+            - lambda: return !id(swipe_handled);
+          then:
+            - script.execute:
+                id: on_screen_tap
+                x: !lambda 'return id(tap_x);'
+                y: !lambda 'return id(tap_y);'
+                x_raw: !lambda 'return id(tap_x_raw);'
+                y_raw: !lambda 'return id(tap_y_raw);'
       - lambda: |-
           id(swipe_handled) = false;
 
@@ -74,7 +94,7 @@ touchscreen:
 # Copy this block to main yaml
 #
 #script:
-#  - id: on_screen_touch
+#  - id: on_screen_tap
 #    parameters:
 #      x: int
 #      y: int
