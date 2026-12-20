@@ -1,0 +1,38 @@
+substitutions:
+  imu_name: "IMU"
+
+sensor:
+  - platform: template
+    id: roll
+    name: "${imu_name} Roll"
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      if (!id(acceleration_x).has_state() ||
+          !id(acceleration_y).has_state() ||
+          !id(acceleration_z).has_state()) {
+        return 0.0f;
+      }
+      const float ax = id(acceleration_x).state;
+      const float ay = id(acceleration_y).state;
+      const float az = id(acceleration_z).state;
+      const float radians = std::atan2(ay, std::sqrt(ax * ax + az * az));
+      return radians * 180.0f / 3.14159265358979323846f;
+  - platform: template
+    id: pitch
+    name: "${imu_name} Pitch"
+    accuracy_decimals: 2
+    unit_of_measurement: "°"
+    update_interval: 100ms
+    lambda: |-
+      if (!id(acceleration_x).has_state() ||
+          !id(acceleration_y).has_state() ||
+          !id(acceleration_z).has_state()) {
+        return 0.0f;
+      }
+      const float ax = id(acceleration_x).state;
+      const float ay = id(acceleration_y).state;
+      const float az = id(acceleration_z).state;
+      const float radians = std::atan2(-ax, std::sqrt(ay * ay + az * az));
+      return radians * 180.0f / 3.14159265358979323846f;
