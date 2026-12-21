@@ -354,4 +354,15 @@ select:
             else if (x == "Lower Only")  id(face).set_mouth_open_type(Expr::LowerOnly);
             else                         id(face).set_mouth_open_type(Expr::Symmetric);
 
-
+script:
+  - id: set_face_expression
+    parameters:
+      expression: string
+    then:
+      - lambda: |-
+          if (id(select_face_expression).current_option() == expression) {
+            return;
+          }
+          auto call = id(select_face_expression).make_call();
+          call.set_option(expression);
+          call.perform();
