@@ -32,11 +32,10 @@ script:
           const int bw = std::max(8, icon_w - pad * 2);
           const int bh = std::max(8, icon_h - pad * 2);
           const float power_w = sensor->state;
-          const bool running = !std::isnan(power_w) && power_w > 5.0f;
+          const bool running = !std::isnan(power_w) && power_w > 1.0f;
           const esphome::Color state_color = running ? esphome::Color(0x38BDF8) : Color::WHITE;
           const esphome::Color inactive_color = esphome::Color(0x64748B);
-          const bool button_on =
-              running && (static_cast<uint32_t>(millis()) / 1000U % 2U == 0U);
+          const bool button_on = running && (static_cast<uint32_t>(millis()) / 1000U % 2U == 0U);
 
           it->filled_rectangle(icon_x, icon_y, icon_w, icon_h, Color::BLACK);
           it->rectangle(bx, by, bw, bh, Color::WHITE);
@@ -52,8 +51,7 @@ script:
             const int lcd_x = bx + std::max(3, panel_h / 2);
             const int lcd_y = by + lcd_y_margin;
             it->rectangle(lcd_x, lcd_y, lcd_w, lcd_h, Color::WHITE);
-            it->filled_circle(bx + bw - bw / 3, btn_y, btn_r,
-                              button_on ? state_color : inactive_color);
+            it->filled_circle(bx + bw - bw / 3, btn_y, btn_r, button_on ? state_color : inactive_color);
             it->filled_circle(bx + bw - bw / 6, btn_y, btn_r, inactive_color);
           }
 
