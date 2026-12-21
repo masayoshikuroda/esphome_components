@@ -94,7 +94,9 @@ namespace stack_chan {
         private:
             uint32_t blink_end_ = 0;
             uint32_t next_blink_ = 0;
+            uint32_t idle_start_millis_ = 0;
             bool blinking_ = false;
+            bool was_idle_ = false;
     };
 
 }  // namespace graph

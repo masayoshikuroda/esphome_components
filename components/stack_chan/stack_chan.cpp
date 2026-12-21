@@ -27,19 +27,25 @@ void StackChan::draw(Display &it) {
     int h = it.get_height();
 
     bool idle = mouth_open_ratio_ < 1;
+    uint32_t now = millis();
+
+    if (idle && !was_idle_) {
+        idle_start_millis_ = now;
+    }
+    was_idle_ = idle;
 
     // ===== Face Shake =====
     float fx = 0;
     float fy = 0;
     if (idle) {
-        float tx = millis()/1000.0/face_shake_duration_;
-        float ty = millis()/1000.0/(60.0/face_respiratory_rate_);
+        float elapsed = (now - idle_start_millis_) / 1000.0;
+        float tx = elapsed / face_shake_duration_;
+        float ty = elapsed / (60.0 / face_respiratory_rate_);
         fx = sin(tx * 2*M_PI) * w * face_shake_x_/100.0;
-        fy = cos(ty * 2*M_PI) * h * face_shake_y_/100.0;
+        fy = sin(ty * 2*M_PI) * h * face_shake_y_/100.0;
     }
 
     // ===== Eye Blink =====
-    uint32_t now = millis();
     if (idle) {
         // 瞬き開始
         if (!blinking_ && now >= next_blink_) {
