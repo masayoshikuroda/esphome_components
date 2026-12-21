@@ -64,7 +64,7 @@ voice_assistant:
     - script.execute: on_client_disconnected
   on_start:
     - logger.log: VA on_start...
-    - script.execute: on_voice_assistant_start
+    - script.execute: on_voice_assistant_started
   on_listening:
     - logger.log: VA on_listening...
     - script.execute: on_voice_assistant_listening
@@ -120,19 +120,9 @@ switch:
     lambda: |-
       return id(mww).is_running();
     turn_on_action:
-      - if:
-          condition:
-            - voice_assistant.is_running
-          then:
-            - voice_assistant.stop
-            - logger.log: "Voice Assistant stopped."
-      - micro_wake_word.start
-      - logger.log: "Micro Wake Word started."
-      - script.execute: on_wake_word_start
+      lambda: 'id(starrt_wake_word).execute();'
     turn_off_action:
-      - micro_wake_word.stop:
-      - logger.log: "Micro Wake Word stopped."
-      - script.execute: on_wake_word_stop
+      lambda: 'id(stop_wake_word).execute();'
   - platform: template
     id: switch_voice_assistant
     name: Voice Assistant
@@ -140,37 +130,97 @@ switch:
     lambda: |-
       return id(va).is_running();
     turn_on_action:
-      - if:
-          condition:
-            - micro_wake_word.is_running:
-          then:
-            - micro_wake_word.stop:
-            - logger.log: "Micro Wake Word stopped."
-            - script.execute: on_wake_word_stop
-      - voice_assistant.start_continuous:
+      lambda: 'id(start_voice_assistant).execute(true);'
     turn_off_action:
+      lambda: 'id(stop_voice_assistant).execute();'
+
+script:
+  - id: starrt_wake_word
+    then:
+      - if:
+          condition:
+            - voice_assistant.is_running:
+          then:
+            - voice_assistant.stop
+            - logger.log: "Voice Assistant stopped."
+            - script.execute: on_voice_assistant_stopped
+      - if:
+          condition:
+            - not:
+              - micro_wake_word.is_running:
+          then:
+            - micro_wake_word.start
+            - logger.log: "Micro Wake Word started."
+            - script.execute: on_wake_word_started
+  - id: stop_wake_word
+    then:
+      - if:
+          condition:
+            - voice_assistant.is_running
+          then:
+            - voice_assistant.stop
+            - logger.log: "Voice Assistant stopped."
+            - script.execute: on_voice_assistant_stopped
+      - if:
+          condition:
+            - micro_wake_word.is_running
+          then:
+            - micro_wake_word.stop:
+            - logger.log: "Micro Wake Word stopped."
+            - script.execute: on_wake_word_stopped
+  - id: start_voice_assistant
+    parameters:
+      continuous: bool
+    then:
       - if:
           condition:
             - micro_wake_word.is_running:
           then:
             - micro_wake_word.stop:
             - logger.log: "Micro Wake Word stopped."
-            - script.execute: on_wake_word_stop
+            - script.execute: on_wake_word_stopped
+      - if:
+          condition:
+            - not:
+              - voice_assistant.is_running:
+          then:
+            - if:
+                condition:
+                  - lambda: return continuous;
+                then:
+                  - voice_assistant.start_continuous:
+                else:
+                  - voice_assistant.start:
+  - id: stop_voice_assistant
+    then:
+      - if:
+          condition:
+            - micro_wake_word.is_running:
+          then:
+            - micro_wake_word.stop:
+            - logger.log: "Micro Wake Word stopped."
+            - script.execute: on_wake_word_stopped
       - if:
           condition:
             - speaker.is_playing : speaker_stackchan
           then:
             - speaker.stop: speaker_stackchan
-      - voice_assistant.stop: 
+      - if:
+          condition:
+            - voice_assistant.is_running
+          then:
+            - voice_assistant.stop
+            - logger.log: "Voice Assistant stopped."
+            - script.execute: on_voice_assistant_stopped  
 
 #
 # Copy this block to main yaml
 #
 # script:
-#   - id: on_wake_word_start
+#   - id: on_wake_word_started
 #     then:
 #       - logger.log: Wake word started
-#   - id: on_wake_word_stop
+#   - id: on_wake_word_stopped
 #     then:
 #       - logger.log: Wake word stopped
 #   - id: on_wake_word_detected
@@ -182,12 +232,15 @@ switch:
 #   - id: on_client_disconnected
 #     then:
 #       - logger.log: VA disconnected
-#   - id: on_voice_assistant_start
+#   - id: on_voice_assistant_started
 #     then:
 #       - logger.log: VA started
 #   - id: on_voice_assistant_end
 #     then:
 #       - logger.log: VA ended
+#   - id: on_voice_assistant_stopped
+#     then:
+#       - logger.log: VA stopped
 #   - id: on_voice_assistant_listening
 #     then:
 #       - logger.log: VA listening started
