@@ -18,7 +18,7 @@ i2c:
 
 time:
   - platform: rx8130
-    id: clock_time
+    id: time_rtc
     i2c_id: i2c_internal
     update_interval: never
   - platform: homeassistant
