@@ -1,5 +1,41 @@
 script:
-  - id: draw_7seg_char
+  - id: draw_7seg
+    mode: parallel
+    parameters:
+      it: display::Display*
+      x: int
+      y: int
+      width: int
+      height: int
+      color: Color
+      value: int
+    then:
+      - lambda: |-
+          if (it == nullptr || width <= 0 || height <= 0 || value < 0 || value > 0x7F)
+            return;
+
+          const uint8_t pattern = static_cast<uint8_t>(value);
+          const int thickness = std::max(1, std::min(width, height / 2) / 6);
+          const int horizontal_length = width - thickness * 2;
+          const int middle_y = height / 2;
+          const int vertical_length = std::max(0, middle_y - thickness * 2);
+
+          if (pattern & 0x01)
+            it->filled_rectangle(x + thickness, y, horizontal_length, thickness, color);
+          if (pattern & 0x02)
+            it->filled_rectangle(x + width - thickness, y + thickness, thickness, vertical_length, color);
+          if (pattern & 0x04)
+            it->filled_rectangle(x + width - thickness, y + middle_y + thickness, thickness, vertical_length, color);
+          if (pattern & 0x08)
+            it->filled_rectangle(x + thickness, y + height - thickness, horizontal_length, thickness, color);
+          if (pattern & 0x10)
+            it->filled_rectangle(x, y + middle_y + thickness, thickness, vertical_length, color);
+          if (pattern & 0x20)
+            it->filled_rectangle(x, y + thickness, thickness, vertical_length, color);
+          if (pattern & 0x40)
+            it->filled_rectangle(x + thickness, y + middle_y - thickness / 2, horizontal_length, thickness, color);
+
+  - id: draw_7seg_number
     mode: parallel
     parameters:
       it: display::Display*
@@ -18,39 +54,124 @@ script:
               0x3F, 0x06, 0x5B, 0x4F, 0x66,
               0x6D, 0x7D, 0x07, 0x7F, 0x6F,
           };
-          const uint8_t pattern = SEGMENT_PATTERNS[value];
-          const int thickness = std::max(1, std::min(width, height / 2) / 6);
-          const int horizontal_length = width - thickness * 2;
-          const int middle_y = height / 2;
-          const int vertical_length = std::max(0, middle_y - thickness * 2);
+          id(draw_7seg).execute(it, x, y, width, height, color, SEGMENT_PATTERNS[value]);
 
-          if (pattern & 0x01)
-            it->filled_rectangle(x + thickness, y, horizontal_length, thickness, color);
-          if (pattern & 0x02)
-            it->filled_rectangle(x + width - thickness, y + thickness,
-                                 thickness, vertical_length, color);
-          if (pattern & 0x04)
-            it->filled_rectangle(x + width - thickness, y + middle_y + thickness,
-                                 thickness, vertical_length, color);
-          if (pattern & 0x08)
-            it->filled_rectangle(x + thickness, y + height - thickness,
-                                 horizontal_length, thickness, color);
-          if (pattern & 0x10)
-            it->filled_rectangle(x, y + middle_y + thickness,
-                                 thickness, vertical_length, color);
-          if (pattern & 0x20)
-            it->filled_rectangle(x, y + thickness,
-                                 thickness, vertical_length, color);
-          if (pattern & 0x40)
-            it->filled_rectangle(x + thickness, y + middle_y - thickness / 2,
-                                 horizontal_length, thickness, color);
-
-  - id: draw_digital_clock_time
+  - id: draw_7seg_date
     mode: single
     parameters:
       it: display::Display*
       now: esphome::ESPTime
       color: Color
+      format: int
+      cx: int
+      cy: int
+      width: int
+      height: int
+    then:
+      - lambda: |-
+          if (it == nullptr || !now.is_valid() || width <= 0 || height <= 0)
+            return;
+
+          const int year = now.year;
+          const int month = now.month;
+          const int day = now.day_of_month;
+          int digits[8];
+          int digit_count = 0;
+          int separator_count = 0;
+          int separator_positions[2] = {-1, -1};
+
+          enum class DateFormat : uint8_t {
+            YEAR_MONTH_DAY,
+            YEAR_MONTH,
+            MONTH_DAY,
+            YEAR,
+            MONTH,
+            DAY,
+          };
+
+          switch (static_cast<DateFormat>(format)) {
+          case DateFormat::YEAR_MONTH_DAY:
+            digits[0] = year / 1000;
+            digits[1] = year / 100 % 10;
+            digits[2] = year / 10 % 10;
+            digits[3] = year % 10;
+            digits[4] = month / 10;
+            digits[5] = month % 10;
+            digits[6] = day / 10;
+            digits[7] = day % 10;
+            digit_count = 8;
+            separator_count = 2;
+            separator_positions[0] = 3;
+            separator_positions[1] = 5;
+            break;
+          case DateFormat::YEAR_MONTH:
+            digits[0] = year / 1000;
+            digits[1] = year / 100 % 10;
+            digits[2] = year / 10 % 10;
+            digits[3] = year % 10;
+            digits[4] = month / 10;
+            digits[5] = month % 10;
+            digit_count = 6;
+            separator_count = 1;
+            separator_positions[0] = 3;
+            break;
+          case DateFormat::MONTH_DAY:
+            digits[0] = month / 10;
+            digits[1] = month % 10;
+            digits[2] = day / 10;
+            digits[3] = day % 10;
+            digit_count = 4;
+            separator_count = 1;
+            separator_positions[0] = 1;
+            break;
+          case DateFormat::YEAR:
+            digits[0] = year / 1000;
+            digits[1] = year / 100 % 10;
+            digits[2] = year / 10 % 10;
+            digits[3] = year % 10;
+            digit_count = 4;
+            break;
+          case DateFormat::MONTH:
+            digits[0] = month / 10;
+            digits[1] = month % 10;
+            digit_count = 2;
+            break;
+          case DateFormat::DAY:
+            digits[0] = day / 10;
+            digits[1] = day % 10;
+            digit_count = 2;
+            break;
+          default:
+            return;
+          }
+
+          const int separator_width = width;
+          const int gap = std::max(1, width / 8);
+          const int item_count = digit_count + separator_count;
+          const int total_width = width * digit_count + separator_width * separator_count + gap * (item_count - 1);
+          const int start_x = cx - total_width / 2;
+          const int start_y = cy - height / 2;
+          int x = start_x;
+
+          for (int i = 0; i < digit_count; i++) {
+            id(draw_7seg_number).execute(it, x, start_y, width, height, color, digits[i]);
+            x += width + gap;
+            if (i == separator_positions[0] || i == separator_positions[1]) {
+              const int separator_x = x;
+              id(draw_7seg).execute(it, separator_x, start_y, separator_width, height, color, 0x40);
+              x += separator_width + gap;
+            }
+          }
+
+  - id: draw_7seg_time
+    mode: single
+    parameters:
+      it: display::Display*
+      now: esphome::ESPTime
+      color: Color
+      format: int
+      cx: int
+      cy: int
       width: int
       height: int
     then:
@@ -62,34 +183,117 @@ script:
           const int char_height = height;
           const int colon_width = std::max(2, width / 4);
           const int gap = std::max(1, width / 8);
-          const int cx = it->get_width() / 2;
-          const int cy = it->get_height() / 2;
-          const int total_width =
-              char_width * 6 + colon_width * 2 + gap * 7;
-          const int start_x = cx - total_width / 2;
-          const int start_y = cy - char_height / 2;
           const int hour = now.hour;
           const int minute = now.minute;
           const int second = now.second;
-          const int digits[] = {
-              hour / 10, hour % 10,
-              minute / 10, minute % 10,
-              second / 10, second % 10,
+          int digits[6];
+          int digit_count = 0;
+          int separator_count = 0;
+          int separator_positions[2] = {-1, -1};
+
+          enum class TimeFormat : uint8_t {
+            HOUR_MINUTE_SECOND,
+            HOUR_MINUTE,
+            MINUTE_SECOND,
+            HOUR,
+            MINUTE,
+            SECOND,
           };
+
+          switch (static_cast<TimeFormat>(format)) {
+          case TimeFormat::HOUR_MINUTE_SECOND:
+            digits[0] = hour / 10;
+            digits[1] = hour % 10;
+            digits[2] = minute / 10;
+            digits[3] = minute % 10;
+            digits[4] = second / 10;
+            digits[5] = second % 10;
+            digit_count = 6;
+            separator_count = 2;
+            separator_positions[0] = 1;
+            separator_positions[1] = 3;
+            break;
+          case TimeFormat::HOUR_MINUTE:
+            digits[0] = hour / 10;
+            digits[1] = hour % 10;
+            digits[2] = minute / 10;
+            digits[3] = minute % 10;
+            digit_count = 4;
+            separator_count = 1;
+            separator_positions[0] = 1;
+            break;
+          case TimeFormat::MINUTE_SECOND:
+            digits[0] = minute / 10;
+            digits[1] = minute % 10;
+            digits[2] = second / 10;
+            digits[3] = second % 10;
+            digit_count = 4;
+            separator_count = 1;
+            separator_positions[0] = 1;
+            break;
+          case TimeFormat::HOUR:
+            digits[0] = hour / 10;
+            digits[1] = hour % 10;
+            digit_count = 2;
+            break;
+          case TimeFormat::MINUTE:
+            digits[0] = minute / 10;
+            digits[1] = minute % 10;
+            digit_count = 2;
+            break;
+          case TimeFormat::SECOND:
+            digits[0] = second / 10;
+            digits[1] = second % 10;
+            digit_count = 2;
+            break;
+          default:
+            return;
+          }
+
+          const int item_count = digit_count + separator_count;
+          const int total_width = char_width * digit_count + colon_width * separator_count + gap * (item_count - 1);
+          const int start_x = cx - total_width / 2;
+          const int start_y = cy - char_height / 2;
           int x = start_x;
 
-          for (int i = 0; i < 6; i++) {
-            id(draw_7seg_char).execute(it, x, start_y, char_width,
-                                       char_height, color, digits[i]);
+          for (int i = 0; i < digit_count; i++) {
+            id(draw_7seg_number).execute(it, x, start_y, char_width,
+                                         char_height, color, digits[i]);
             x += char_width + gap;
-            if (i == 1 || i == 3) {
+            if (i == separator_positions[0] || i == separator_positions[1]) {
               const int colon_x = x;
               const int colon_y = start_y + char_height / 2;
               const int dot_r = std::max(1, colon_width / 3);
-              it->filled_circle(colon_x, colon_y - char_height / 6,
-                                dot_r, color);
-              it->filled_circle(colon_x, colon_y + char_height / 6,
-                                dot_r, color);
+              it->filled_circle(colon_x, colon_y - char_height / 6, dot_r, color);
+              it->filled_circle(colon_x, colon_y + char_height / 6, dot_r, color);
               x += colon_width + gap;
             }
           }
+  - id: draw_digital_clock
+    mode: single
+    parameters:
+      it: display::Display*
+      now: esphome::ESPTime
+      color: Color
+    then:
+      - lambda: |-
+          const int w = it->get_width();
+          const int h = it->get_height();
+
+          const int cx = w / 2;
+          const int cy = h / 2;
+          
+          const int twidth  = 0.14 * w;
+          const int theight = 0.35 * h;
+          id(draw_7seg_time).execute(it, now, color, 1, cx, cy, 
+                                      twidth, theight);
+
+          auto dwidth  = 0.5 * twidth;
+          auto dheight = 0.3 * theight;
+          id(draw_7seg_date).execute(it, now, color, 2, cx, cy - theight/2 - dheight/2 - dheight/2,
+                                      dwidth, dheight);
+          
+          id(draw_7seg_time).execute(it, now, color, 5, cx, cy + theight/2 + dheight/2 + dheight/2, 
+                                      dwidth, dheight);
+
+          
