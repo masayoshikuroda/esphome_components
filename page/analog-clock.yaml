@@ -11,6 +11,9 @@ script:
       thickness: int
       inner_offset: int
       outer_offset: int
+      shape: int
+      width: int
+      height: int
     then:
       - lambda: |-
           const int t_max = std::max(1, thickness);
@@ -19,8 +22,20 @@ script:
           const float sin_a = std::sin(angle);
           const float nx = -sin_a;
           const float ny = cos_a;
-          const int r_outer = outer_radius - outer_offset;
-          const int r_inner = outer_radius - inner_offset;
+          const float half_w = static_cast<float>(width) * 0.5f;
+          const float half_h = static_cast<float>(height) * 0.5f;
+          const float ray_extent = shape == 1
+              ? 1.0f / std::max(std::fabs(cos_a) / half_w,
+                                std::fabs(sin_a) / half_h)
+              : shape == 2
+                    ? 1.0f / std::sqrt((cos_a * cos_a) / (half_w * half_w) +
+                                       (sin_a * sin_a) / (half_h * half_h))
+                    : static_cast<float>(outer_radius);
+          const int boundary_radius = shape == 0
+              ? outer_radius
+              : static_cast<int>(std::lround(ray_extent));
+          const int r_outer = boundary_radius - outer_offset;
+          const int r_inner = boundary_radius - inner_offset;
           const float bx1 = static_cast<float>(cx) + cos_a * static_cast<float>(r_inner);
           const float by1 = static_cast<float>(cy) + sin_a * static_cast<float>(r_inner);
           const float bx2 = static_cast<float>(cx) + cos_a * static_cast<float>(r_outer);
@@ -47,12 +62,26 @@ script:
       font: display::BaseFont*
       color: Color
       radius_offset: int
+      shape: int
+      width: int
+      height: int
     then:
       - lambda: |-
           const float angle = (static_cast<float>(tick_index) * 6.0f - 90.0f) * static_cast<float>(M_PI / 180.0);
-          const float r = static_cast<float>(outer_radius - radius_offset);
-          const int x = static_cast<int>(std::lround(static_cast<float>(cx) + std::cos(angle) * r));
-          const int y = static_cast<int>(std::lround(static_cast<float>(cy) + std::sin(angle) * r));
+          const float cos_a = std::cos(angle);
+          const float sin_a = std::sin(angle);
+          const float half_w = static_cast<float>(width) * 0.5f;
+          const float half_h = static_cast<float>(height) * 0.5f;
+          const float ray_extent = shape == 1
+              ? 1.0f / std::max(std::fabs(cos_a) / half_w,
+                                std::fabs(sin_a) / half_h)
+              : shape == 2
+                    ? 1.0f / std::sqrt((cos_a * cos_a) / (half_w * half_w) +
+                                       (sin_a * sin_a) / (half_h * half_h))
+                    : static_cast<float>(outer_radius);
+          const float r = ray_extent - static_cast<float>(radius_offset);
+          const int x = static_cast<int>(std::lround(static_cast<float>(cx) + cos_a * r));
+          const int y = static_cast<int>(std::lround(static_cast<float>(cy) + sin_a * r));
           it->print(x, y, font, color, esphome::display::TextAlign::CENTER, label.c_str());
 
   - id: draw_clock_hand
@@ -98,6 +127,9 @@ script:
       cx: int
       cy: int
       outer_radius: int
+      shape: int
+      width: int
+      height: int
     then:
       - lambda: |-
           const int outer_offset = outer_radius / 30;
@@ -106,7 +138,7 @@ script:
           for (int i = 0; i < 60; i++) {
             id(draw_clock_tick).execute(it, cx, cy, outer_radius, i,
                                         Color::BLACK, 1, minute_inner_offset,
-                                        outer_offset);
+                                        outer_offset, shape, width, height);
           }
 
   - id: draw_clock_hour_ticks
@@ -116,6 +148,9 @@ script:
       cx: int
       cy: int
       outer_radius: int
+      shape: int
+      width: int
+      height: int
     then:
       - lambda: |-
           const int outer_offset = outer_radius / 30;
@@ -124,7 +159,7 @@ script:
           for (int i = 0; i < 60; i += 5) {
             id(draw_clock_tick).execute(it, cx, cy, outer_radius, i,
                                         Color::BLACK, 3, hour_inner_offset,
-                                        outer_offset);
+                                        outer_offset, shape, width, height);
           }
 
   - id: draw_clock_hour_tick_labels
@@ -135,6 +170,9 @@ script:
       cy: int
       outer_radius: int
       font: display::BaseFont*
+      shape: int
+      width: int
+      height: int
     then:
       - lambda: |-
           const int radius_offset = static_cast<int>(0.3f * outer_radius);
@@ -145,7 +183,8 @@ script:
             const int tick_index = hour * 5;
             id(draw_clock_tick_label).execute(it, cx, cy, outer_radius,
                                               tick_index, tick_label, font,
-                                              Color::BLACK, radius_offset);
+                                              Color::BLACK, radius_offset, shape,
+                                              width, height);
           }
 
   - id: draw_analog_clock
@@ -156,18 +195,123 @@ script:
       font: display::BaseFont*
     then:
       - lambda: |-
-          const int cx = it->get_width() / 2;
-          const int cy = it->get_height() / 2;
+          const int w = it->get_width();
+          const int h = it->get_height();
+          const int cx = w / 2;
+          const int cy = h / 2;
           const int radius = std::min(cx, cy) - 8;
 
           it->filled_circle(cx, cy, radius, Color::WHITE);
 
-          id(draw_clock_minute_ticks).execute(it, cx, cy, radius);
-          id(draw_clock_hour_ticks).execute(it, cx, cy, radius);
-          id(draw_clock_hour_tick_labels).execute(it, cx, cy, radius, font);
+          id(draw_clock_minute_ticks).execute(it, cx, cy, radius, 0, w, h);
+          id(draw_clock_hour_ticks).execute(it, cx, cy, radius, 0, w, h);
+          id(draw_clock_hour_tick_labels).execute(it, cx, cy, radius, font, 0, w, h);
 
           if (!now.is_valid()) {
             it->print(cx, cy, font, Color::WHITE, esphome::display::TextAlign::CENTER, "SYNCING...");
+            return;
+          }
+
+          const float sec_total = static_cast<float>(now.second);
+          const float min_total = static_cast<float>(now.minute) * 60.0f + sec_total;
+          const float hour_total = static_cast<float>(now.hour % 12) * 3600.0f + min_total;
+
+          id(draw_clock_hand).execute(it, cx, cy, hour_total, 43200.0f,
+                                      static_cast<int>(radius * 0.50f),
+                                      Color::BLACK, 5, 10);
+          id(draw_clock_hand).execute(it, cx, cy, min_total, 3600.0f,
+                                      static_cast<int>(radius * 0.72f),
+                                      Color::BLACK, 3, 14);
+          id(draw_clock_hand).execute(it, cx, cy, sec_total, 60.0f,
+                                      static_cast<int>(radius * 0.82f),
+                                      Color(0xFF4500), 2, 18);
+          it->filled_circle(cx, cy, 10, Color::BLACK);
+
+  - id: draw_rectangle_analog_clock
+    mode: single
+    parameters:
+      it: display::Display*
+      now: esphome::ESPTime
+      font: display::BaseFont*
+    then:
+      - lambda: |-
+          const int w = it->get_width();
+          const int h = it->get_height();
+          if (w <= 0 || h <= 0)
+            return;
+
+          const int cx = w / 2;
+          const int cy = h / 2;
+          const int radius = std::min(w, h) / 2;
+          if (w <= 0 || h <= 0)
+            return;
+
+          const int corner_rx = std::max(1, w / 8);
+          const int corner_ry = std::max(1, h / 8);
+          it->filled_rectangle(corner_rx, 0, w - corner_rx * 2, h, Color::WHITE);
+          it->filled_rectangle(0, corner_ry, w, h - corner_ry * 2, Color::WHITE);
+
+          for (int cy0 = 0; cy0 < corner_ry; cy0++) {
+            for (int cx0 = 0; cx0 < corner_rx; cx0++) {
+              const float dx = static_cast<float>(cx0 - corner_rx) /
+                                static_cast<float>(corner_rx);
+              const float dy = static_cast<float>(cy0 - corner_ry) /
+                                static_cast<float>(corner_ry);
+              if (dx * dx + dy * dy <= 1.0f) {
+                it->draw_pixel_at(cx0, cy0, Color::WHITE);
+                it->draw_pixel_at(w - 1 - cx0, cy0, Color::WHITE);
+                it->draw_pixel_at(cx0, h - 1 - cy0, Color::WHITE);
+                it->draw_pixel_at(w - 1 - cx0, h - 1 - cy0, Color::WHITE);
+              }
+            }
+          }
+
+          it->horizontal_line(corner_rx, 0, w - corner_rx * 2, Color::BLACK);
+          it->horizontal_line(corner_rx, h - 1, w - corner_rx * 2, Color::BLACK);
+          it->vertical_line(0, corner_ry, h - corner_ry * 2, Color::BLACK);
+          it->vertical_line(w - 1, corner_ry, h - corner_ry * 2, Color::BLACK);
+
+          const int arc_steps = 90;
+          for (int i = 0; i <= arc_steps; i++) {
+            const float angle = static_cast<float>(i) * static_cast<float>(M_PI / 180.0);
+            const float cos_a = std::cos(angle);
+            const float sin_a = std::sin(angle);
+            const int tl_x = corner_rx - static_cast<int>(std::lround(corner_rx * cos_a));
+            const int tl_y = corner_ry - static_cast<int>(std::lround(corner_ry * sin_a));
+            const int tr_x = w - 1 - corner_rx + static_cast<int>(std::lround(corner_rx * cos_a));
+            const int tr_y = corner_ry - static_cast<int>(std::lround(corner_ry * sin_a));
+            const int bl_x = corner_rx - static_cast<int>(std::lround(corner_rx * cos_a));
+            const int bl_y = h - 1 - corner_ry + static_cast<int>(std::lround(corner_ry * sin_a));
+            const int br_x = w - 1 - corner_rx + static_cast<int>(std::lround(corner_rx * cos_a));
+            const int br_y = h - 1 - corner_ry + static_cast<int>(std::lround(corner_ry * sin_a));
+
+            if (i > 0) {
+              const float prev_angle = static_cast<float>(i - 1) * static_cast<float>(M_PI / 180.0);
+              const float prev_cos = std::cos(prev_angle);
+              const float prev_sin = std::sin(prev_angle);
+              it->line(corner_rx - static_cast<int>(std::lround(corner_rx * prev_cos)),
+                       corner_ry - static_cast<int>(std::lround(corner_ry * prev_sin)),
+                       tl_x, tl_y, Color::BLACK);
+              it->line(w - 1 - corner_rx + static_cast<int>(std::lround(corner_rx * prev_cos)),
+                       corner_ry - static_cast<int>(std::lround(corner_ry * prev_sin)),
+                       tr_x, tr_y, Color::BLACK);
+              it->line(corner_rx - static_cast<int>(std::lround(corner_rx * prev_cos)),
+                       h - 1 - corner_ry + static_cast<int>(std::lround(corner_ry * prev_sin)),
+                       bl_x, bl_y, Color::BLACK);
+              it->line(w - 1 - corner_rx + static_cast<int>(std::lround(corner_rx * prev_cos)),
+                       h - 1 - corner_ry + static_cast<int>(std::lround(corner_ry * prev_sin)),
+                       br_x, br_y, Color::BLACK);
+            }
+          }
+
+          id(draw_clock_minute_ticks).execute(it, cx, cy, radius, 2, w, h);
+          id(draw_clock_hour_ticks).execute(it, cx, cy, radius, 2, w, h);
+          id(draw_clock_hour_tick_labels).execute(it, cx, cy, radius, font, 2,
+                                                  w, h);
+
+          if (!now.is_valid()) {
+            it->print(cx, cy, font, Color::WHITE,
+                      esphome::display::TextAlign::CENTER, "SYNCING...");
             return;
           }
 
