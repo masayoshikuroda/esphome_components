@@ -1,0 +1,42 @@
+external_components:
+  - source:
+      type: git
+      url: https://github.com/n-IA-hane/esphome-voip-stack
+      ref: main
+    components: [voip_stack]
+
+voip_stack:
+  id: voip
+  task_stacks_in_psram: true
+  signaling_buffers_in_psram: true
+  buffers_in_psram: true
+  microphone: microphone_raw
+  speaker: speaker_raw
+  audio:
+    codecs:
+      - codec: pcm
+        rx:
+          - sample_rate: 16000
+            pcm_format: s16le
+            channels: 1
+            frame_ms: 20
+        tx:
+          - sample_rate: 16000
+            pcm_format: s16le
+            channels: 1
+            frame_ms: 20
+
+button:
+  - platform: template
+    name: "Call Button"
+    on_press:
+      - if:
+          condition:
+            lambda: 'return id(voip)->is_ringing();'
+          then:
+            - voip_stack.answer_call:
+                id: voip
+          else:
+            - voip_stack.call:
+                id: voip
+                target: "HomeAssistant"

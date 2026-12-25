@@ -27,13 +27,14 @@ esp32:
       CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
       CONFIG_MBEDTLS_SSL_PROTO_TLS1_3: "y"
 
+packages:
+  axp2101: !include axp2010.yaml
+#  remote_package_files:
+#    url: https://github.com/masayoshikuroda/esphome_components/
+#    files:
+#      - base/axp2101.yaml
+
 external_components:
-  - source: 
-      type: git
-      url: https://github.com/m5stack/esphome
-      ref: feat-axp
-    components: [axp_base, axp2101, regulator]
-    refresh: 1min
   - source: 
       type: git
       url: https://github.com/m5stack/esphome
@@ -71,45 +72,6 @@ time:
         # ... and update the RTC when the synchronization was successful
         bm8563.write_time:
 
-axp2101:
-  id: axp2101_pmu
-  i2c_id: bsp_bus
-  update_interval: 30s
-  event_poll_interval: 100ms
-
-# Power rails of the PMIC, as regulators. `always_on` implies `boot_on`, so each
-# rail is set to its voltage and switched on during setup(), before any DATA
-# component is probed, and nothing may switch it off afterwards.
-regulator:
-  - platform: axp2101
-    axp_id: axp2101_pmu
-    always_on: true
-    rails:
-      - id: rail_aldo1
-        rail: ALDO1
-        voltage: 1800mV   # AW88298 DVDD
-      - id: rail_aldo2
-        rail: ALDO2
-        voltage: 3300mV   # ES7210 / AW88298 PVDD
-      - id: rail_aldo3
-        rail: ALDO3
-        voltage: 3300mV   # camera module + LTR-553
-      - id: rail_aldo4
-        rail: ALDO4
-        voltage: 3300mV   # TF card slot
-      - id: rail_bldo1
-        rail: BLDO1
-        voltage: 2800mV   # camera AVDD
-      - id: rail_bldo2
-        rail: BLDO2
-        voltage: 1500mV   # camera DVDD
-      - id: rail_dcdc1
-        rail: DCDC1
-        voltage: 3300mV
-      - id: rail_dcdc3
-        rail: DCDC3
-        voltage: 3300mV
-
 aw9523b:
   id: aw9523b_hub
   i2c_id: bsp_bus
@@ -117,23 +79,6 @@ aw9523b:
   interrupt_pin: GPIO21
 
 sensor:
-  - platform: axp2101
-    battery_voltage:
-      name: "Battery Voltage"
-      entity_category: diagnostic
-    battery_level:
-      id: sensor_battery_percent
-      name: "Battery Level"
-      entity_category: diagnostic
-      filters:
-        - delta: 1.0
-    vbus_voltage:
-      name: "VBUS Voltage"
-    system_voltage:
-      name: "System Voltage"
-      entity_category: diagnostic
-    die_temperature:
-      name: "AXP2101 Temperature"
   - platform: ina226
     i2c_id: bsp_bus
     address: 0x41
@@ -162,38 +107,7 @@ sensor:
       name: "Ambient Light"
     ps_counts: "Proximity Counts"
 
-binary_sensor:
-  # PMIC status bits
-  - platform: axp2101
-    battery_charging:
-      id: battery_charging
-      name: "Battery Charging"
-      entity_category: diagnostic
-    battery_discharging:
-      name: "Battery Discharging"
-      entity_category: diagnostic
-    vbus_good:
-      name: "VBUS Good"
-      entity_category: diagnostic
-    battery_present:
-      name: "Battery Present"
-      entity_category: diagnostic
-
 switch:
-  # PMIC settings.
-  - platform: axp2101
-    charging:
-      name: "AXP2101 Charging"
-      entity_category: diagnostic
-    gauge:
-      name: "AXP2101 Fuel Gauge"
-      restore_mode: ALWAYS_ON
-      entity_category: diagnostic
-    ts_external_input:
-      name: "AXP2101 TS External Input"
-      entity_category: diagnostic
-      restore_mode: ALWAYS_ON
-
   - platform: gpio
     id: boost_en
     internal: true
@@ -218,14 +132,6 @@ switch:
       number: 5.         # P0_5: BUS_5V -> VUSB
     restore_mode: ALWAYS_OFF
 
-output:
-  # DLDO1: LCD backlight
-  - platform: axp2101
-    id: lcd_backlight_output
-    rail: DLDO1
-    min_voltage: 2600
-    max_voltage: 3300
-
 motion:
   - platform: bmi270
     id: imu
@@ -236,56 +142,3 @@ motion:
     accelerometer_odr: 100HZ
     gyroscope_range: 1000DPS
     gyroscope_odr: 200HZ
-
-button:
-  - platform: template
-    name: "AXP2101 Fuel Gauge Reset"
-    icon: "mdi:battery-sync"
-    entity_category: diagnostic
-    on_press:
-      - axp2101.reset_gauge: axp2101_pmu
-
-event:
-  - platform: axp2101
-    name: "AXP2101 PMU Event"
-    entity_category: diagnostic
-    events:
-      - vbus_insert
-      - vbus_remove
-      - battery_insert
-      - battery_remove
-      - power_key_short_press
-      - power_key_long_press
-      - charge_started
-      - charge_done
-    on_event:
-      - logger.log:
-          format: "AXP2101 event: %s"
-          args: [event_type.c_str()]
-
-script:
-  # Powers the 5 V BUS
-  - id: bus_power_on
-    then:
-      - lambda: |-
-          // A converter under-voltage latches the AXP2101 off until the power
-          // key is pressed, and the BUS is a capacitive load, so the latch is
-          // cleared before the boost is switched onto it.
-          if (const auto *uvp = id(axp2101_pmu)->find_flag("dcdc_uvp_shutdown"); uvp != nullptr)
-            id(axp2101_pmu)->write_flag(*uvp, false);
-
-          // turn on the BOOST_EN
-          id(boost_en)->turn_on();
-          delay(50);
-
-          // Eight pulses of growing on-time bring the cold body rail up to a few
-          // volts.
-          for (int pulse = 0; pulse < 8; ++pulse) {
-            id(bus_out_en)->turn_on();
-            delayMicroseconds(pulse * 16);
-            id(bus_out_en)->turn_off();
-            delayMicroseconds(1000);
-          }
-          // turn on the BUS_OUT_EN
-          id(bus_out_en)->turn_on();
-          delay(100);
