@@ -1,14 +1,14 @@
 script:
-  - id: draw_washer
+  - id: draw_laundry_image
     mode: single
     parameters:
       it: display::Display*
-      font: font::Font*
-      sensor: sensor::Sensor*
+      status_sensor: binary_sensor::BinarySensor*
+      rect: display::Rect
     then:
       - lambda: |-
-          const int w = it->get_width();
-          const int h = it->get_height();
+          const int w = rect.w;
+          const int h = rect.h;
           if (w <= 0 || h <= 0)
             return;
 
@@ -17,22 +17,21 @@ script:
           const int left_w = (w * 6) / 10;
           const int right_w = std::max(0, w - left_w);
 
-          it->filled_rectangle(0, 0, left_w, h, Color::BLACK);
-          it->filled_rectangle(left_w, 0, right_w, h, Color::BLACK);
+          it->filled_rectangle(rect.x, rect.y, left_w, h, Color::BLACK);
+          it->filled_rectangle(rect.x + left_w, rect.y, right_w, h, Color::BLACK);
 
           const int l_avail_w = std::max(16, left_w - margin * 2 - gap / 2);
           const int l_avail_h = std::max(16, h - margin * 2);
           const int icon_h = std::max(16, std::min(l_avail_h, l_avail_w * 6 / 5));
           const int icon_w = std::max(16, std::min(l_avail_w, icon_h * 4 / 5));
-          const int icon_x = (left_w - icon_w) / 2;
-          const int icon_y = (h - icon_h) / 2;
+          const int icon_x = rect.x + (left_w - icon_w) / 2;
+          const int icon_y = rect.y + (h - icon_h) / 2;
           const int pad = std::max(2, std::min(icon_w, icon_h) / 12);
           const int bx = icon_x + pad;
           const int by = icon_y + pad;
           const int bw = std::max(8, icon_w - pad * 2);
           const int bh = std::max(8, icon_h - pad * 2);
-          const float power_w = sensor->state;
-          const bool running = !std::isnan(power_w) && power_w > 1.0f;
+          const bool running = status_sensor->state;
           const esphome::Color state_color = running ? esphome::Color(0x38BDF8) : Color::WHITE;
           const esphome::Color inactive_color = esphome::Color(0x64748B);
           const bool button_on = running && (static_cast<uint32_t>(millis()) / 1000U % 2U == 0U);
@@ -65,29 +64,111 @@ script:
           if (window_r >= 3)
             it->circle(cx, cy, window_r, Color::WHITE);
 
+  - id: draw_laundry
+    mode: single
+    parameters:
+      it: display::Display*
+      font: font::Font*
+      power_sensor: sensor::Sensor*
+      status_sensor: binary_sensor::BinarySensor*
+      startat: esphome::ESPTime
+      elapsed_sensor: sensor::Sensor*
+    then:
+      - lambda: |-
+          id(draw_laundry_image).execute(
+              it, status_sensor,
+              esphome::display::Rect(0, 0, it->get_width(), it->get_height()));
+
+          const int w = it->get_width();
+          const int h = it->get_height();
+          if (w <= 0 || h <= 0)
+            return;
+
+          const int margin = std::max(2, std::min(w, h) / 24);
+          const int left_w = (w * 6) / 10;
+          const int right_w = std::max(0, w - left_w);
+
           if (font == nullptr || right_w <= 0)
             return;
 
-          char val_buf[32];
+          const float power_w = power_sensor->state;
+          char power_buf[32];
           if (std::isnan(power_w)) {
-            std::snprintf(val_buf, sizeof(val_buf), "--- W");
+            std::snprintf(power_buf, sizeof(power_buf), "--- W");
           } else {
-            std::snprintf(val_buf, sizeof(val_buf), "%.1f W", power_w);
+            std::snprintf(power_buf, sizeof(power_buf), "%.1f W", power_w);
+          }
+
+          char starttime_buf[64];
+          if (startat.is_valid(false, false)) {
+            std::snprintf(starttime_buf, sizeof(starttime_buf), "%02d/%02d %02d:%02d",
+                          startat.month, startat.day_of_month, startat.hour, startat.minute);
+          } else {
+            std::snprintf(starttime_buf, sizeof(starttime_buf), "---");
+          }
+
+          char elapsed_buf[32];
+          float elapsed = NAN;
+          if (elapsed_sensor != nullptr && elapsed_sensor->has_state()) {
+            elapsed = elapsed_sensor->state;
+          }
+          auto now = id(time_rtc).now();
+          if (std::isnan(elapsed) && startat.is_valid(false, false) &&
+              now.is_valid()) {
+            auto startat_local = startat;
+            auto now_local = now;
+            startat_local.recalc_timestamp_local();
+            now_local.recalc_timestamp_local();
+            elapsed = static_cast<float>(now_local.timestamp - startat_local.timestamp) / 60.0f;
+          }
+          if (std::isnan(elapsed) || elapsed < 0.0f) {
+            std::snprintf(elapsed_buf, sizeof(elapsed_buf), "--- min");
+          } else {
+            std::snprintf(elapsed_buf, sizeof(elapsed_buf), "%.0f min", elapsed);
           }
 
           int lx1 = 0, ly1 = 0, lw = 0, lh = 0;
-          int vx1 = 0, vy1 = 0, vw = 0, vh = 0;
+          int px1 = 0, py1 = 0, pw = 0, ph = 0;
+          int sx1 = 0, sy1 = 0, sw = 0, sh = 0;
+          int ex1 = 0, ey1 = 0, ew = 0, eh = 0;
           font->measure("POWER", &lx1, &ly1, &lw, &lh);
-          font->measure(val_buf, &vx1, &vy1, &vw, &vh);
+          font->measure(power_buf, &px1, &py1, &pw, &ph);
+          font->measure(starttime_buf, &sx1, &sy1, &sw, &sh);
+          font->measure(elapsed_buf, &ex1, &ey1, &ew, &eh);
 
           const int line_gap = std::max(2, lh / 4);
-          const int block_h = lh + line_gap + vh;
-          const int r_center_x = left_w + right_w / 2;
+          const int row_gap = std::max(2, lh / 2);
+          const int block_h = lh + line_gap + ph + row_gap +
+                              lh + line_gap + sh + row_gap +
+                              lh + line_gap + eh;
           const int block_top = std::max(margin, (h - block_h) / 2);
-          const int label_x = r_center_x - lw / 2 - lx1;
-          const int label_y = block_top - ly1;
-          const int val_x = r_center_x - vw / 2 - vx1;
-          const int val_y = block_top + lh + line_gap - vy1;
+          const int starttime_row_top = block_top + lh + line_gap + ph + row_gap;
+          const int elapsed_row_top = starttime_row_top + lh + line_gap + sh + row_gap;
+          const int text_x = left_w + margin;
 
-          it->print(label_x, label_y, font, esphome::Color(0x94A3B8), "POWER");
-          it->print(val_x, val_y, font, Color::WHITE, val_buf);
+          auto color_label = esphome::Color(0x94A3B8);
+          auto color_value = Color::WHITE;
+
+          // POWER
+          const int power_label_y = block_top;
+          it->print(text_x, power_label_y, font, color_label,
+                    esphome::display::TextAlign::LEFT, "POWER");
+          const int power_value_y = block_top + lh + line_gap;
+          it->print(text_x, power_value_y, font, color_value,
+                    esphome::display::TextAlign::LEFT, power_buf);
+
+          // START AT
+          const int starttime_label_y = starttime_row_top;
+          it->print(text_x, starttime_label_y, font, color_label,
+                    esphome::display::TextAlign::LEFT, "START");
+          const int starttime_value_y = starttime_row_top + lh + line_gap;
+          it->print(text_x, starttime_value_y, font, color_value,
+                    esphome::display::TextAlign::LEFT, starttime_buf);
+
+          // ELAPSED
+          const int elapsed_label_y = elapsed_row_top;
+          it->print(text_x, elapsed_label_y, font, color_label,
+                    esphome::display::TextAlign::LEFT, "ELAPSED");
+          const int elapsed_value_y = elapsed_row_top + lh + line_gap;
+          it->print(text_x, elapsed_value_y, font, color_value,
+                    esphome::display::TextAlign::LEFT, elapsed_buf);
