@@ -28,19 +28,8 @@ esp32:
       CONFIG_MBEDTLS_SSL_PROTO_TLS1_3: "y"
 
 packages:
-  axp2101: !include axp2010.yaml
-#  remote_package_files:
-#    url: https://github.com/masayoshikuroda/esphome_components/
-#    files:
-#      - base/axp2101.yaml
-
-external_components:
-  - source: 
-      type: git
-      url: https://github.com/m5stack/esphome
-      ref: feat-aw9523b
-    components: [aw9523b]
-    refresh: 1min
+  axp2101: !include axp2101.yaml
+  aw9523b: !include aw9523b.yaml
 
 psram:
   mode: quad
@@ -72,11 +61,7 @@ time:
         # ... and update the RTC when the synchronization was successful
         bm8563.write_time:
 
-aw9523b:
-  id: aw9523b_hub
-  i2c_id: bsp_bus
-  p0_drive_mode: PUSH_PULL
-  interrupt_pin: GPIO21
+
 
 sensor:
   - platform: ina226
@@ -106,31 +91,6 @@ sensor:
     ambient_light:
       name: "Ambient Light"
     ps_counts: "Proximity Counts"
-
-switch:
-  - platform: gpio
-    id: boost_en
-    internal: true
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 15         # P1_7: SY7088 boost (BUS_5V)
-    restore_mode: ALWAYS_OFF
-
-  - platform: gpio
-    id: bus_out_en
-    internal: true
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 1          # P0_1: BUS_5V -> BUS_OUT
-    restore_mode: ALWAYS_OFF
-
-  - platform: gpio
-    id: usb_otg_en
-    internal: true
-    pin:
-      aw9523b_id: aw9523b_hub
-      number: 5.         # P0_5: BUS_5V -> VUSB
-    restore_mode: ALWAYS_OFF
 
 motion:
   - platform: bmi270

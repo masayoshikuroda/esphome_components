@@ -1,0 +1,38 @@
+external_components:
+  - source: 
+      type: git
+      url: https://github.com/m5stack/esphome
+      ref: feat-aw9523b
+    components: [aw9523b]
+    refresh: 1min
+
+aw9523b:
+  id: aw9523b_hub
+  i2c_id: bsp_bus
+  p0_drive_mode: PUSH_PULL
+  interrupt_pin: GPIO21
+  
+switch:
+  - platform: gpio
+    id: boost_en
+    internal: true
+    pin:
+      aw9523b_id: aw9523b_hub
+      number: 15         # P1_7: SY7088 boost (BUS_5V)
+    restore_mode: ALWAYS_OFF
+
+  - platform: gpio
+    id: bus_out_en
+    internal: true
+    pin:
+      aw9523b_id: aw9523b_hub
+      number: 1          # P0_1: BUS_5V -> BUS_OUT
+    restore_mode: ALWAYS_OFF
+
+  - platform: gpio
+    id: usb_otg_en
+    internal: true
+    pin:
+      aw9523b_id: aw9523b_hub
+      number: 5.         # P0_5: BUS_5V -> VUSB
+    restore_mode: ALWAYS_OFF
