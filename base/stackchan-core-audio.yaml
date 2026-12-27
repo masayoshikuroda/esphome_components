@@ -42,7 +42,23 @@ audio_dac:
     reset_pin:
       aw9523b_id: aw9523b_hub
       number: 2
-      
+
+number:
+  - platform: template
+    id: number_dac_volume
+    name: "AW88298 Volume"
+    min_value: 0
+    max_value: 100
+    step: 10
+    initial_value: 90
+    restore_value: true
+    unit_of_measurement: "%"
+    entity_category: diagnostic
+    set_action:
+      - lambda: |-
+          float vol = std::clamp(x / 100.0f, 0.0f, 1.0f);
+          id(aw88298_dac)->set_volume(vol);
+  
 i2s_audio:
   - id: i2s_duplex
     i2s_lrclk_pin: GPIO33
