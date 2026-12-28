@@ -5,6 +5,8 @@ esp32:
 
 packages:
   m5pm1: !include m5pm1.yaml
+  m5ioe: !include m5ioe.yaml
+#  stopwatch_hw: !include stopwatch_hw.yaml
 
 psram:
   mode: octal
@@ -26,84 +28,4 @@ time:
       then:
         rx8130.write_time:
 
-external_components:
-  # - source:
-  #     type: git
-  #     url: https://github.com/m5stack/esphome
-  #     ref: feat-m5pm1
-  #   components: [ m5stack_pm1 ]
-  #   refresh: 1min
-  - source:
-      type: git
-      url: https://github.com/m5stack/esphome
-      ref: feat-m5ioe1
-    components: [ m5stack_ioe1 ]
-    refresh: 1min
 
-#m5stack_pm1:
-#  id: m5pm1_id
-#  i2c_id: i2c_internal
-#  address: 0x6E
-
-m5stack_ioe1:
-  id: m5ioe1_hub
-  address: 0x4F
-  reset: false
-
-switch:
-  # - platform: gpio
-  #   name: "M5IOE1 MUX_CTR"
-  #   pin:
-  #     m5stack_ioe1_id: m5ioe1_hub
-  #     number: 0
-  #     mode:
-  #       output: true
-  #   restore_mode: ALWAYS_OFF
-  - platform: gpio
-    name: "M5IOE1 AU_EN"
-    pin:
-      m5stack_ioe1_id: m5ioe1_hub
-      number: 2
-      mode:
-        output: true
-    restore_mode: ALWAYS_ON
-  # - platform: gpio
-  #   name: "M5IOE1 MT_PWM"
-  #   pin:
-  #     m5stack_ioe1_id: m5ioe1_hub
-  #     number: 8
-  #     mode:
-  #       output: true
-  #   restore_mode: ALWAYS_OFF
-  - platform: gpio
-    name: "M5IOE1 L3B_EN"
-    pin:
-      m5stack_ioe1_id: m5ioe1_hub
-      number: 7
-      mode:
-        output: true
-    restore_mode: ALWAYS_ON
-  - platform: gpio
-    name: "M5IOE1 SPK_EN"
-    pin:
-      m5stack_ioe1_id: m5ioe1_hub
-      number: 9
-      mode:
-        output: true
-    restore_mode: ALWAYS_ON
-  # - platform: gpio
-  #   name: "M5IOE1 TP_RST"
-  #   pin:
-  #     m5stack_ioe1_id: m5ioe1_hub
-  #     number: 3
-  #     mode:
-  #       output: true
-  #   restore_mode: ALWAYS_OFF
-  # - platform: gpio
-  #   name: "M5IOE1 OLED_RST"
-  #   pin:
-  #     m5stack_ioe1_id: m5ioe1_hub
-  #     number: 4
-  #     mode:
-  #       output: true
-  #   restore_mode: ALWAYS_OFF
