@@ -49,7 +49,7 @@ number:
     name: "AW88298 Volume"
     min_value: 0
     max_value: 100
-    step: 10
+    step: 5
     initial_value: 90
     restore_value: true
     unit_of_measurement: "%"
