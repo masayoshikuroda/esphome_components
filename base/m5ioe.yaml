@@ -33,6 +33,7 @@ switch:
   #   restore_mode: ALWAYS_OFF
   - platform: gpio
     name: "M5IOE1 AU_EN"
+    entity_category: diagnostic
     pin:
       m5stack_ioe1_id: m5ioe1_hub
       number: 2
@@ -41,6 +42,7 @@ switch:
     restore_mode: ALWAYS_ON
   - platform: gpio
     name: "M5IOE1 MT_PWM"
+    entity_category: diagnostic
     pin:
       m5stack_ioe1_id: m5ioe1_hub
       number: 8
@@ -49,6 +51,7 @@ switch:
     restore_mode: ALWAYS_OFF
   - platform: gpio
     name: "M5IOE1 L3B_EN"
+    entity_category: diagnostic
     pin:
       m5stack_ioe1_id: m5ioe1_hub
       number: 7
@@ -57,6 +60,7 @@ switch:
     restore_mode: ALWAYS_ON
   - platform: gpio
     name: "M5IOE1 SPK_EN"
+    entity_category: diagnostic
     pin:
       m5stack_ioe1_id: m5ioe1_hub
       number: 9
@@ -65,6 +69,7 @@ switch:
     restore_mode: ALWAYS_ON
   # - platform: gpio
   #   name: "M5IOE1 TP_RST"
+  #   entity_category: diagnostic
   #   pin:
   #     m5stack_ioe1_id: m5ioe1_hub
   #     number: 3
@@ -73,6 +78,7 @@ switch:
   #   restore_mode: ALWAYS_OFF
   # - platform: gpio
   #   name: "M5IOE1 OLED_RST"
+  #   entity_category: diagnostic
   #   pin:
   #     m5stack_ioe1_id: m5ioe1_hub
   #     number: 4

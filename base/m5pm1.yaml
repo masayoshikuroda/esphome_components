@@ -21,40 +21,40 @@ m5pm1:
 
 binary_sensor:
   - platform: template
-    id: battery_charging
-    name: Battery Charging
+    id: binary_sensor_battery_charging
+    name: M5PM1 Battery Charging
     entity_category: diagnostic
     lambda:
       return id(m5pm1_id).is_charging();
 
 sensor:
   - platform: template
-    name: Battery VREF
+    name: M5PM1 Battery VREF
     entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_vref();
   - platform: template
     id: sensor_vbat
-    name: Battery VBAT
+    name: M5PM1 Battery VBAT
     entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_vbat();
   - platform: template
-    name: Battery VIN
+    name: M5PM1 Battery VIN
     entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_vin();
   - platform: template
-    name: Battery 5VINOUT
+    name: M5PM1 Battery 5VINOUT
     entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_5vinout();
   - platform: template
-    name: "Battery Level"
+    name: "M5PM1 Battery Level"
     id: sensor_battery_percent
     entity_category: diagnostic
     unit_of_measurement: "%"
