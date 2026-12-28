@@ -43,6 +43,7 @@ sensor:
       return id(m5pm1_id).get_vbat();
   - platform: template
     name: Battery VIN
+    entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_vin();

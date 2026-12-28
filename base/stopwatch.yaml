@@ -27,12 +27,12 @@ time:
         rx8130.write_time:
 
 external_components:
-  - source:
-      type: git
-      url: https://github.com/m5stack/esphome
-      ref: feat-m5pm1
-    components: [ m5stack_pm1 ]
-    refresh: 1min
+  # - source:
+  #     type: git
+  #     url: https://github.com/m5stack/esphome
+  #     ref: feat-m5pm1
+  #   components: [ m5stack_pm1 ]
+  #   refresh: 1min
   - source:
       type: git
       url: https://github.com/m5stack/esphome
