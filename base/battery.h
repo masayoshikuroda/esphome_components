@@ -3,12 +3,12 @@
 #include <cmath>
 #include <cstddef>
 
-inline float calc_battery_level(float voltage_mv) {
-  if (std::isnan(voltage_mv)) {
+inline float calc_battery_level(float value, float factor) {
+  if (std::isnan(value)) {
     return NAN;
   }
 
-  const float v = voltage_mv / 1000.0f;
+  const float v = value * factor;
 
   struct Point {
     float v;
@@ -39,10 +39,10 @@ inline float calc_battery_level(float voltage_mv) {
 }
 
 template<typename VoltageSensor>
-inline float calc_battery_level(VoltageSensor *voltage_sensor) {
+inline float calc_battery_level(VoltageSensor *voltage_sensor, float factor) {
   if (voltage_sensor == nullptr || !voltage_sensor->has_state()) {
     return NAN;
   }
 
-  return calc_battery_level(voltage_sensor->state);
+  return calc_battery_level(voltage_sensor->state, factor);
 }

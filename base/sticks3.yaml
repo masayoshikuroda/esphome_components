@@ -17,7 +17,8 @@ esp32:
         CONFIG_MBEDTLS_SSL_PROTO_TLS1_3: "y"
 
 packages:
-  m5pm1: !include m5pm1.yaml
+#  m5pm1: !include m5pm1.yaml
+  m5pm1: !include gitnik1_m5pm1.yaml
 
 psram:
   mode: octal

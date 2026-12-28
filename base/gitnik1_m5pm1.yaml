@@ -1,0 +1,138 @@
+esphome:
+  includes:
+    - battery.h
+
+external_components:
+  - source: github://GitNik1/esphome-m5pm1@main
+    components: [m5pm1]
+
+m5pm1:
+  id: pmic
+  address: 0x6E            # default
+  # optional boot-time defaults (all optional):
+  charge: true             # enable battery charging
+  dcdc: true               # 5 V DCDC rail on
+  ldo: true                # 3.3 V LDO rail on
+  boost: false             # 5 V boost / 5VINOUT rail
+  battery_low_voltage_protection: 3.0V   # 2.0V .. 4.0V
+  i2c_sleep_timeout: 0     # 0 = never sleep, 1..15 s idle timeout
+
+binary_sensor:
+  - platform: m5pm1
+    type: external_power
+    name: "M5PM1 External Power"
+    entity_category: diagnostic
+    id: binary_sensor_battery_charging
+
+sensor:
+  - platform: m5pm1
+    type: battery_voltage
+    id: sensor_vbat
+    name: "M5PM1 Battery Voltate"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: temperature
+    name: "M5PM1 Temperature"
+    entity_category: diagnostic
+  - platform: template
+    name: "M5PM1 Battery Level"
+    id: sensor_battery_percent
+    entity_category: diagnostic
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      return calc_battery_level(id(sensor_vbat), 1);
+      
+text_sensor:
+  - platform: m5pm1
+    type: power_source
+    name: "M5PM1 Power Source"
+    entity_category: diagnostic
+
+switch:
+  - platform: m5pm1
+    type: charge
+    name: "M5PM1 Charge Enable"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: dcdc
+    name: "M5PM1 DCDC Enable"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: ldo
+    name: "M5PM1 LDO Enable"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: boost
+    name: "M5PM1 Boost Enable"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: led_en_level
+    name: "M5PM1 LED Enable Level"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: ldo_hold
+    name: "M5PM1 LDO Hold"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: boost_hold
+    name: "M5PM1 Boost Hold"
+    entity_category: diagnostic
+#  - platform: m5pm1
+#    type: gpio_hold
+#    name: "M5PM1 GPIO Hold"
+#    entity_category: diagnostic
+
+number:
+  - platform: m5pm1
+    type: battery_lvp
+    name: "M5PM1 Battery LVP"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: watchdog_timeout
+    name: "M5PM1 Watchdog Timeout"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: pwm_frequency
+    name: "M5PM1 PWM Frequency"
+    entity_category: diagnostic
+
+output:
+  - platform: m5pm1
+    id: pm1_pwm0
+    channel: 1          # 0 = GPIO3 (PWM0), 1 = GPIO4 (PWM1)
+    frequency: 2000Hz
+
+button:
+  - platform: m5pm1
+    type: shutdown
+    name: "M5PM1 Shutdown"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: reboot
+    name: "M5PM1 Reboot"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: feed_watchdog
+    name: "M5PM1 Feed Watchdog"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: refresh_leds
+    name: "M5PM1 Refresh LEDs"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: enter_download_mode
+    name: "M5PM1 Enter Download Mode"
+    entity_category: diagnostic
+  - platform: m5pm1
+    type: timer_clear
+    name: "M5PM1 Timer Clear"
+    entity_category: diagnostic
+
+select:
+  - platform: m5pm1
+    name: "M5PM1 I2C speed"
+    entity_category: diagnostic
