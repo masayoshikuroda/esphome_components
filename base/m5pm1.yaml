@@ -23,18 +23,21 @@ binary_sensor:
   - platform: template
     id: battery_charging
     name: Battery Charging
+    entity_category: diagnostic
     lambda:
       return id(m5pm1_id).is_charging();
 
 sensor:
   - platform: template
     name: Battery VREF
+    entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_vref();
   - platform: template
     id: sensor_vbat
     name: Battery VBAT
+    entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_vbat();
@@ -45,12 +48,14 @@ sensor:
       return id(m5pm1_id).get_vin();
   - platform: template
     name: Battery 5VINOUT
+    entity_category: diagnostic
     unit_of_measurement: "mA"
     lambda:
       return id(m5pm1_id).get_5vinout();
   - platform: template
     name: "Battery Level"
     id: sensor_battery_percent
+    entity_category: diagnostic
     unit_of_measurement: "%"
     device_class: battery
     state_class: measurement
