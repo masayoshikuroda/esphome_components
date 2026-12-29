@@ -59,6 +59,7 @@ switch:
         output: true
     restore_mode: ALWAYS_ON
   - platform: gpio
+    id: speaker_enable
     name: "M5IOE1 SPK_EN"
     entity_category: diagnostic
     pin:
