@@ -1,4 +1,11 @@
 # Atomic Voice Base
+esphome:
+  on_boot:
+    - priority: 300
+      then:
+        - audio_dac.set_volume:
+            volume: 80%
+
 i2c:
   - id: i2c_external
     sda: GPIO38

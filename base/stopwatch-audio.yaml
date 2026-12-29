@@ -1,3 +1,10 @@
+esphome:
+  on_boot:
+    - priority: 300
+      then:
+        - audio_dac.set_volume:
+            volume: 80%
+
 audio_dac:
   - platform: es8311
     id: es8311_dac
