@@ -5,13 +5,23 @@ external_components:
       ref: main
     components: [voip_stack]
 
+api:
+  custom_services: true
+
+speaker:
+- platform: resampler
+  id: speaker_voip
+  output_speaker: speaker_raw
+  bits_per_sample: 16
+  sample_rate: 48000
+
 voip_stack:
   id: voip
   task_stacks_in_psram: true
   signaling_buffers_in_psram: true
   buffers_in_psram: true
   microphone: microphone_raw
-  speaker: speaker_raw
+  speaker: speaker_voip
   audio:
     codecs:
       - codec: pcm
@@ -25,18 +35,25 @@ voip_stack:
             pcm_format: s16le
             channels: 1
             frame_ms: 20
+  dc_offset_removal: false
+  calling_timeout: 30s
+  ha_integration:
+    auto_register: true
+
+switch:
+  - platform: voip_stack
+    active:      { name: VoIP Call Active }
+    auto_answer: { name: VoIP Auto Answer }
+    dnd:         { name: VoIP Do Not Disturb }
+
+number:
+  - platform: voip_stack
+    master_volume: { name: VoIP Call Volume }
+    mic_gain:      { name: VoIP Call Mic Gain }
 
 button:
-  - platform: template
-    name: "Call Button"
-    on_press:
-      - if:
-          condition:
-            lambda: 'return id(voip)->is_ringing();'
-          then:
-            - voip_stack.answer_call:
-                id: voip
-          else:
-            - voip_stack.call:
-                id: voip
-                target: "HomeAssistant"
+  - platform: voip_stack
+    call:             { name: VoIP Call }
+    next_contact:     { name: VoIP Contact Next }
+    previous_contact: { name: VoIP Contact Previous }
+    decline:          { name: VoIP Decline }
