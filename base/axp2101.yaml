@@ -1,3 +1,14 @@
+esphome:
+  on_boot:
+    # The body sits on the 5 V BUS, which the expander holds low until
+    # `bus_power_on` runs, so si12t and st25r would be probed on a dead bus and
+    # marked failed for the rest of the boot. This runs after the expander's
+    # output switches have parked the pins low (HARDWARE, 800) and before the
+    # first component that talks to a body device (DATA, 600).
+    - priority: 700
+      then:
+        - script.execute: bus_power_on
+
 external_components:
   - source: 
       type: git

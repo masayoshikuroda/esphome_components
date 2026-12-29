@@ -1,3 +1,12 @@
+esphome:
+  on_boot:
+    - priority: 800
+      then:
+      - lambda: |-
+          gpio_set_direction(GPIO_NUM_18, GPIO_MODE_OUTPUT);
+          gpio_set_level(GPIO_NUM_18, 0);
+          vTaskDelay(pdMS_TO_TICKS(1500));
+
 i2c:
   - id: i2c_camera
     sda: GPIO12

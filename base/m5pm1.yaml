@@ -1,6 +1,11 @@
 esphome:
   includes:
     - battery.h
+  on_boot:
+    - priority: 500 # This runs after the normal ES8311 setup.
+      then:
+        - lambda: |-
+            id(m5pm1_id).set_speaker_amplifier(true);
 
 external_components:
   # - source:

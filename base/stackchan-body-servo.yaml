@@ -26,6 +26,32 @@ substitutions:
   # How often each servo reports its position.
   servo_feedback_interval: "100ms"
 
+esphome:
+  on_boot:
+    # The calibrated zero has to be on the servos before their own setup() logs
+    # the model. The restoring globals load it at HARDWARE (800), the servos come
+    # up at DATA (600), so this slot is the last point where it is still ahead of
+    # every angle calculation.
+    - priority: 650
+      then:
+        - lambda: |-
+            id(x_servo)->set_zero_position(id(servo_x_zero_step));
+            id(y_servo)->set_zero_position(id(servo_y_zero_step));
+    # The servos come up holding their own pose, so the head would be stiff
+    # until the first move. Release it once here, after the bus and the servo
+    # firmware had the time they need to be ready; every later release comes
+    # from `release_after_move`, so this is the only other place that touches
+    # the torque.
+    - priority: -100
+      then:
+        - delay: ${servo_release_delay}
+        - ftservo.set_torque:
+            id: x_servo
+            enabled: false
+        - ftservo.set_torque:
+            id: y_servo
+            enabled: false
+
 globals:
   # Servo zero in steps, written by the "Servo Calibration" button and applied
   # to the servos on boot. A device that was never calibrated has no stored

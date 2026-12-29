@@ -1,3 +1,10 @@
+esphome:
+  on_boot:
+  on_boot:
+    - priority: 800
+      then:
+        - script.execute: init_afe
+
 external_components:
   - source:
       type: git
