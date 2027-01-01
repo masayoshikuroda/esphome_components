@@ -1,6 +1,5 @@
 esphome:
   on_boot:
-  on_boot:
     - priority: 800
       then:
         - script.execute: init_afe
@@ -15,8 +14,9 @@ external_components:
   - source:
       type: git
       url: https://github.com/n-IA-hane/esphome-audio-stack
-      ref: v2026.11.1-dev
+      ref: main
     components: [ esp_audio_stack, esp_afe ]
+    refresh: 1min
 
 esp_afe:
   id: afe
@@ -68,7 +68,7 @@ esp_audio_stack:
   output_sample_rate: 16000
   bits_per_sample: 16
   slot_bit_width: 16
-  dma_desc_num: 2
+#  dma_desc_num: 2
   processor_id: afe
   # The CoreS3 wires its microphones to ES7210 MIC1/MIC2 and the AW88298 speaker
   # output back into MIC3 (AEC_P/AEC_N). esp_codec_dev serialises the four TDM
@@ -205,5 +205,6 @@ sendspin:
 number:
   - platform: esp_audio_stack
     master_volume:
+      id: number_dac_volume
       name: "Speaker Volume"
       speaker_id: speaker_raw
