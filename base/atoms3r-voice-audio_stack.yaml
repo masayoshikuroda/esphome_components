@@ -94,12 +94,14 @@ speaker:
     output_speaker: announcement_mixing_input
     bits_per_sample: 16
     sample_rate: 48000
-
+    task_stack_in_psram: true
+    
   - platform: resampler
     id: media_resampling_speaker
     output_speaker: media_mixing_input
     bits_per_sample: 16
     sample_rate: 48000
+    task_stack_in_psram: true
 
 audio_file:
 
