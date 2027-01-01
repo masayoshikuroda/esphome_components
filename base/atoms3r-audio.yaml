@@ -29,14 +29,14 @@ i2s_audio:
   - id: i2s_audio_bus
     i2s_lrclk_pin: GPIO6
     i2s_bclk_pin: GPIO8
-    full_duplex: false
+    full_duplex: true
 
 microphone:
   - platform: i2s_audio
     id: microphone_raw
     adc_type: external
     channel: left
-    sample_rate: 16000
+    sample_rate: 48000
     bits_per_sample: 16bit
     i2s_din_pin: GPIO7
     pdm: false
