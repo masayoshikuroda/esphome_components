@@ -1,3 +1,14 @@
+esphome:
+  on_boot:
+    - priority: 300
+      then:
+        - number.set:
+            id: number_mic_gain
+            value: 10
+        - number.set:
+            id: number_master_volume
+            value: 80
+    
 external_components:
   - source:
       type: git
@@ -8,19 +19,29 @@ external_components:
 api:
   custom_services: true
 
+microphone:
+  - platform: resampler
+    id: microphone_voip
+    microphone:
+      microphone: microphone_raw
+#      channels: 0
+      bits_per_sample: 16
+    sample_rate: 16000
+
 speaker:
 - platform: resampler
   id: speaker_voip
   output_speaker: speaker_raw
   bits_per_sample: 16
   sample_rate: 48000
+  task_stack_in_psram: true
 
 voip_stack:
   id: voip
   task_stacks_in_psram: true
   signaling_buffers_in_psram: true
   buffers_in_psram: true
-  microphone: microphone_raw
+  microphone: microphone_voip
   speaker: speaker_voip
   audio:
     codecs:
@@ -42,18 +63,61 @@ voip_stack:
 
 switch:
   - platform: voip_stack
-    active:      { name: VoIP Call Active }
-    auto_answer: { name: VoIP Auto Answer }
-    dnd:         { name: VoIP Do Not Disturb }
+    active:
+      name: VoIP Call Active
+    auto_answer:
+      name: VoIP Auto Answer
+      restore_mode: RESTORE_DEFAULT_ON
+    dnd:
+      name: VoIP Do Not Disturb
+      restore_mode: RESTORE_DEFAULT_OFF
 
 number:
   - platform: voip_stack
-    master_volume: { name: VoIP Call Volume }
-    mic_gain:      { name: VoIP Call Mic Gain }
+    master_volume:
+      id: number_master_volume
+      name: VoIP Call Volume
+    mic_gain:
+      id: number_mic_gain
+      name: VoIP Call Mic Gain    
 
 button:
-  - platform: voip_stack
-    call:             { name: VoIP Call }
-    next_contact:     { name: VoIP Contact Next }
-    previous_contact: { name: VoIP Contact Previous }
-    decline:          { name: VoIP Decline }
+  # - platform: voip_stack
+  #   call:             { name: VoIP Call }
+  #   next_contact:     { name: VoIP Contact Next }
+  #   previous_contact: { name: VoIP Contact Previous }
+  #   decline:          { name: VoIP Decline }
+  - platform: template
+    name: VoIP Start
+    on_press:
+      - voip_stack.start:
+  - platform: template
+    name: VoIP Stop
+    on_press:
+      - voip_stack.stop:
+  - platform: template
+    name: VoIP Call Toggle
+    on_press:
+      - voip_stack.call_toggle:
+  - platform: template
+    name: VoIP Answer Call
+    on_press:
+      - voip_stack.answer_call:
+  - platform: template
+    name: VoIP Decline Call
+    on_press:
+      - voip_stack.decline_call:
+  - platform: template
+    name: VoIP Call Home
+    on_press:
+      - voip_stack.call:
+          id: voip
+          target: 101
+  - platform: template
+    name: VoIP Contacts Previous
+    on_press:
+      - voip_stack.prev_contact
+  - platform: template
+    name: VoIP Contacts Next
+    on_press:
+      - voip_stack.next_contact
