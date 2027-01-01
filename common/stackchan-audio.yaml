@@ -18,7 +18,7 @@ speaker:
   - platform: resampler
     id: speaker_stackchan
     output_speaker: speaker_announcement
-    sample_rate: 16000
+    sample_rate: 48000
     bits_per_sample: 16
     task_stack_in_psram: true
     buffer_duration: 1000ms

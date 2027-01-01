@@ -37,7 +37,7 @@ audio_adc:
     id: es7210_adc
     i2c_id: bsp_bus
     bits_per_sample: 32bit
-    sample_rate: 16000
+    sample_rate: 48000
     mic_gain: 36
 
 audio_dac:
@@ -45,7 +45,7 @@ audio_dac:
     id: aw88298_dac
     i2c_id: bsp_bus
     bits_per_sample: 16bit
-    sample_rate: 16000
+    sample_rate: 48000
     reset_pin:
       aw9523b_id: aw9523b_hub
       number: 2
@@ -73,14 +73,14 @@ i2s_audio:
     i2s_mclk_pin:
       number: GPIO0
       ignore_strapping_warning: true
-    full_duplex: false
+    full_duplex: true
 
 microphone:
   - platform: i2s_audio
     id: microphone_raw
     adc_type: external
     channel: right
-    sample_rate: 16000
+    sample_rate: 48000
     bits_per_sample: 16bit
     mclk_multiple: 256
     i2s_din_pin: GPIO14
@@ -92,8 +92,8 @@ speaker:
     id: speaker_raw
     dac_type: external
     i2s_dout_pin: GPIO13
-    channel: mono
-    sample_rate: 16000
+    channel: left
+    sample_rate: 48000
     audio_dac: aw88298_dac
     i2s_mode: primary
     bits_per_sample: 16bit
@@ -102,6 +102,7 @@ speaker:
   - platform: mixer
     id: speaker_mixer
     output_speaker: speaker_raw
+    bits_per_sample: 16
     num_channels: 1
     task_stack_in_psram: true
     source_speakers:
@@ -114,10 +115,14 @@ speaker:
   - platform: resampler
     id: speaker_media
     output_speaker: speaker_mixer_media
+    bits_per_sample: 16
+    sample_rate: 48000
     task_stack_in_psram: true
   - platform: resampler
     id: speaker_announcement
     output_speaker: speaker_mixer_announcement
+    bits_per_sample: 16
+    sample_rate: 48000
     task_stack_in_psram: true
 
 audio_file:

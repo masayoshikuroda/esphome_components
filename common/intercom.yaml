@@ -64,6 +64,7 @@ voip_stack:
 switch:
   - platform: voip_stack
     active:
+      id: switch_call_active
       name: VoIP Call Active
     auto_answer:
       name: VoIP Auto Answer
@@ -121,3 +122,16 @@ button:
     name: VoIP Contacts Next
     on_press:
       - voip_stack.next_contact
+
+script:
+  - id: call_hangup
+    then:
+      - voip_stack.stop:
+
+binary_sensor:
+  - platform: template
+    id: binary_sensor_voip_is_active
+    name: "VoIP Is Active"
+    lambda: |-
+      return id(voip).is_active();
+
