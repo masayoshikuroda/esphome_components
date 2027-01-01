@@ -16,6 +16,7 @@ i2c:
     scan: true
 
 esp32_camera:
+  id: camera_internal
   name: "OV3660 Camera"
   external_clock:
     pin: GPIO21
